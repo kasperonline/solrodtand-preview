@@ -180,6 +180,7 @@ export function initDentalArch3D(container: HTMLElement): void {
         const tBox = mesh.geometry.boundingBox!;
         const localCenter = tBox.getCenter(new THREE.Vector3());
         const worldCenter = localCenter.clone().applyMatrix4(mesh.matrixWorld);
+      const rigLocalCenter = smileRig.worldToLocal(worldCenter.clone());
 
         const enamelMat = new THREE.MeshPhysicalMaterial({
           color: 0xfdfcfb,
@@ -214,7 +215,7 @@ export function initDentalArch3D(container: HTMLElement): void {
           material: enamelMat,
           scanWire: wireMesh,
           scanWireMat: wireMat,
-          centerX: worldCenter.x - smileRig.position.x,
+          centerX: rigLocalCenter.x,
           hoverAmount: 0,
         });
       }
@@ -272,17 +273,17 @@ export function initDentalArch3D(container: HTMLElement): void {
 
     if (width >= 1100) {
       smileRig.position.set(1.16, -0.02, 0);
-      smileRig.scale.setScalar(0.86);
+      smileRig.scale.setScalar(0.69);
       camera.position.set(0, 0.16, 7.05);
       camera.lookAt(0.05, -0.02, 0);
     } else if (width >= 680) {
       smileRig.position.set(0.72, -0.25, -0.2);
-      smileRig.scale.setScalar(0.78);
+      smileRig.scale.setScalar(0.62);
       camera.position.set(0, 0.2, 7.3);
       camera.lookAt(0, -0.05, 0);
     } else {
       smileRig.position.set(0, -1.08, -0.2);
-      smileRig.scale.setScalar(0.62);
+      smileRig.scale.setScalar(0.5);
       camera.position.set(0, 0.2, 7.7);
       camera.lookAt(0, -0.18, 0);
     }
