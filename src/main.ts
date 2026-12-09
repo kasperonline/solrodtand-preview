@@ -14,34 +14,182 @@ import {
   type StaffRoleGroup,
   type TreatmentCategory,
 } from './data/clinicData';
-import { initOpticalCanvas } from './modules/opticalCanvas';
+import { initDentalArch3D } from './modules/dentalArch3D';
+import {
+  IMPLANT_PARTS,
+  IMPLANT_STEPS,
+  initImplant3D,
+  type ImplantController,
+  type ImplantMode,
+} from './modules/implant3D';
 import { initCursorEngine } from './modules/cursorEngine';
-import { closeDialogGracefully, initDialogs, openDialogById } from './modules/dialogs';
+import { closeDialogGracefully, initDialogs } from './modules/dialogs';
 
 /* ==========================================================================
-   State
+   Spatial Router & Multi-View State
    ========================================================================== */
+
+const ROUTES = ['forside', 'behandlinger', 'implantat', 'priser', 'klinik', 'kontakt'] as const;
+type RouteId = (typeof ROUTES)[number];
+
+let currentRoute: RouteId = 'forside';
+
+let archController: { setActive: (active: boolean) => void } | null = null;
+let implantController: ImplantController | null = null;
 
 let activeTreatmentCategory: 'alle' | TreatmentCategory = 'alle';
 let activeTreatmentId: string = TREATMENTS[0].id;
+
+let implantMode: ImplantMode = 'exploded';
+let selectedImplantPart: 'crown' | 'abutment' | 'screw' = 'screw';
+let currentImplantStep = 1;
 
 let activePriceCategory: 'alle' | PriceCategory = 'alle';
 let priceSearchQuery = '';
 const selectedEstimateIds = new Set<string>();
 
 let activeStaffGroup: 'alle' | StaffRoleGroup = 'alle';
+let activeClinicTab: 'holdet' | 'historie' | 'anmeldelser' = 'holdet';
 
-/* ==========================================================================
-   Formatters
-   ========================================================================== */
+function parseHashRoute(): RouteId {
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+  return (ROUTES as readonly string[]).includes(raw) ? (raw as RouteId) : 'forside';
+}
 
-function formatDKK(amount: number): string {
-  return (
-    amount.toLocaleString('da-DK', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }) + ' kr.'
-  );
+function applyRouteDOM(nextRoute: RouteId): void {
+  const nextIndex = ROUTES.indexOf(nextRoute);
+  currentRoute = nextRoute;
+
+  // Update views with content-visibility caching + inert focus containment
+  document.querySelectorAll<HTMLElement>('.spatial-view').forEach((view) => {
+    const isTarget = view.dataset.view === nextRoute;
+    view.classList.toggle('inactive', !isTarget);
+    view.setAttribute('aria-hidden', String(!isTarget));
+    if (isTarget) {
+      view.removeAttribute('inert');
+    } else {
+      view.setAttribute('inert', '');
+    }
+  });
+
+  // Update floating orbital navigation rail & sliding optical indicator
+  const nav = document.querySelector<HTMLElement>('.orbital-nav');
+  nav?.style.setProperty('--active-idx', String(nextIndex));
+
+  document.querySelectorAll<HTMLAnchorElement>('.orbital-link').forEach((link) => {
+    const isMatch = link.dataset.routeLink === nextRoute;
+    link.classList.toggle('is-active', isMatch);
+    if (isMatch) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+
+  // Activate only the visible 3D WebGL engine (zero background GPU waste!)
+  archController?.setActive(nextRoute === 'forside');
+  implantController?.setActive(nextRoute === 'implantat');
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function navigateTo(route: string, extra?: string, updateHash = true): void {
+  const targetRoute: RouteId = (ROUTES as readonly string[]).includes(route)
+    ? (route as RouteId)
+    : 'forside';
+
+  // Optional deep selection (e.g., clicking a 3D tooth hotspot selects that treatment)
+  if (targetRoute === 'behandlinger' && extra) {
+    const found = TREATMENTS.find((t) => t.id === extra);
+    if (found) {
+      activeTreatmentCategory = 'alle';
+      activeTreatmentId = found.id;
+      renderTreatmentFilters();
+      renderTreatmentList();
+      renderTreatmentLens();
+    }
+  }
+
+  if (targetRoute === currentRoute) {
+    if (updateHash && window.location.hash !== `#/${targetRoute}`) {
+      history.pushState(null, '', `#/${targetRoute}`);
+    }
+    return;
+  }
+
+  const prevIdx = ROUTES.indexOf(currentRoute);
+  const nextIdx = ROUTES.indexOf(targetRoute);
+  const direction = nextIdx >= prevIdx ? 'forward' : 'backward';
+
+  if (updateHash) {
+    history.pushState(null, '', `#/${targetRoute}`);
+  }
+
+  const focusTarget = () => {
+    const activeView = document.getElementById(`view-${targetRoute}`);
+    activeView?.focus({ preventScroll: true });
+  };
+
+  // Modern Directional View Transition with graceful fallback
+  const docWithVT = document as Document & {
+    startViewTransition?: (
+      arg: (() => void) | { update: () => void; types?: string[] },
+    ) => { finished: Promise<void> };
+  };
+
+  if (!docWithVT.startViewTransition) {
+    applyRouteDOM(targetRoute);
+    focusTarget();
+    return;
+  }
+
+  try {
+    const vt = docWithVT.startViewTransition({
+      update: () => applyRouteDOM(targetRoute),
+      types: [direction],
+    });
+    vt.finished.finally(focusTarget);
+  } catch {
+    // Fallback for browsers supporting startViewTransition(callback) without options object
+    const vt = docWithVT.startViewTransition(() => applyRouteDOM(targetRoute));
+    vt.finished.finally(focusTarget);
+  }
+}
+
+function initRouter(): void {
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const routeTrigger = target.closest<HTMLElement>('[data-route-link]');
+    if (routeTrigger) {
+      e.preventDefault();
+      const route = routeTrigger.dataset.routeLink;
+      if (route) navigateTo(route);
+      return;
+    }
+
+    const closeAndRoute = target.closest<HTMLElement>('[data-close-and-route]');
+    if (closeAndRoute) {
+      const route = closeAndRoute.dataset.closeAndRoute;
+      const dlg = closeAndRoute.closest<HTMLDialogElement>('dialog');
+      if (dlg) {
+        void closeDialogGracefully(dlg).then(() => {
+          if (route) navigateTo(route);
+        });
+      }
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashRoute();
+    if (target !== currentRoute) {
+      navigateTo(target, undefined, false);
+    }
+  });
+
+  const initial = parseHashRoute();
+  applyRouteDOM(initial);
 }
 
 /* ==========================================================================
@@ -49,14 +197,13 @@ function formatDKK(amount: number): string {
    ========================================================================== */
 
 function getCopenhagenNow(): { dayIndex: number; minutes: number } {
-  const now = new Date();
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Copenhagen',
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).formatToParts(now);
+  }).formatToParts(new Date());
 
   const weekdayMap: Record<string, number> = {
     Mon: 1,
@@ -93,9 +240,12 @@ function initOpeningHoursAndStatus(): void {
     : false;
 
   const headerDot = document.getElementById('header-status-dot');
-  if (headerDot) {
-    headerDot.classList.toggle('is-open', isPhoneOpen);
-    headerDot.title = isPhoneOpen ? 'Telefonen er åben lige nu' : 'Telefonen er lukket lige nu';
+  const headerText = document.getElementById('header-status-text');
+  if (headerDot) headerDot.classList.toggle('is-open', isClinicOpen);
+  if (headerText) {
+    headerText.textContent = isClinicOpen
+      ? `Åben til ${today!.clinic.split(' - ')[1]}`
+      : 'Online booking åben';
   }
 
   const liveStatusEl = document.getElementById('contact-live-status');
@@ -105,7 +255,6 @@ function initOpeningHoursAndStatus(): void {
           isPhoneOpen ? ', og telefonen er åben.' : ', men telefonen er lukket.'
         }`
       : 'Klinikken er lukket lige nu. Online booking er åben døgnet rundt.';
-
     liveStatusEl.innerHTML = `<span class="status-dot ${isClinicOpen ? 'is-open' : ''}" aria-hidden="true"></span><span>${statusText}</span>`;
   }
 
@@ -131,8 +280,45 @@ function initOpeningHoursAndStatus(): void {
 }
 
 /* ==========================================================================
-   Treatments Workbench
+   VIEW 2: Treatments Atlas + Optical Tooth Cross-Section SVG
    ========================================================================== */
+
+function getToothAnatomySVG(treatmentId: string): string {
+  // Highlight specific anatomical region based on selected treatment
+  const rootFocus = ['rodbehandling', 'implantater'].includes(treatmentId);
+  const gumFocus = ['parodontosebehandling', 'tandrensning'].includes(treatmentId);
+  const crownFocus = ['kroner', 'broer', 'plastfyldning', 'tandblegning', 'tandregulering'].includes(
+    treatmentId,
+  );
+
+  return `
+    <svg class="tooth-zone-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="62" rx="14" stroke="rgba(2,132,199,0.22)" fill="rgba(243,247,251,0.85)" />
+      <!-- Gingiva / gumline -->
+      <path d="M10 31c6 2.5 14 2.5 22 0 8 2.5 16 2.5 22 0" stroke="${
+        gumFocus ? '#0284c7' : 'rgba(12,23,36,0.22)'
+      }" stroke-width="${gumFocus ? '2.4' : '1.2'}" stroke-linecap="round" />
+      <!-- Crown contour -->
+      <path d="M19 25c0-8 4.8-13 13-13s13 5 13 13c0 3.2-1 6-2.3 8H21.3C20 31 19 28.2 19 25Z"
+        fill="${crownFocus ? 'rgba(14,165,233,0.18)' : 'rgba(255,255,255,0.9)'}"
+        stroke="${crownFocus ? '#0284c7' : '#0c1724'}"
+        stroke-width="1.6" />
+      <!-- Root & pulp canal -->
+      <path d="M22 33l3.5 18c.4 1.8 2.2 1.8 2.8.2L32 41l3.7 10.2c.6 1.6 2.4 1.6 2.8-.2L42 33"
+        fill="${rootFocus ? 'rgba(14,165,233,0.2)' : 'none'}"
+        stroke="${rootFocus ? '#0284c7' : 'rgba(12,23,36,0.55)'}"
+        stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M27 26c1.5-2 8.5-2 10 0l-2 17M27 26l2 17"
+        stroke="${rootFocus ? '#0ea5e9' : 'rgba(2,132,199,0.35)'}"
+        stroke-width="${rootFocus ? '1.8' : '1.1'}" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
+function getFilteredTreatments() {
+  if (activeTreatmentCategory === 'alle') return TREATMENTS;
+  return TREATMENTS.filter((t) => t.category === activeTreatmentCategory);
+}
 
 function renderTreatmentFilters(): void {
   const container = document.getElementById('treatment-filter');
@@ -166,33 +352,27 @@ function renderTreatmentFilters(): void {
   });
 }
 
-function getFilteredTreatments() {
-  if (activeTreatmentCategory === 'alle') return TREATMENTS;
-  return TREATMENTS.filter((t) => t.category === activeTreatmentCategory);
-}
-
 function renderTreatmentList(): void {
   const listEl = document.getElementById('treatment-list');
   if (!listEl) return;
 
-  const items = getFilteredTreatments();
-  listEl.innerHTML = items
+  listEl.innerHTML = getFilteredTreatments()
     .map(
       (t) => `
-      <button
-        type="button"
-        class="treatment-item"
-        role="option"
-        aria-selected="${t.id === activeTreatmentId}"
-        data-treatment-id="${t.id}"
-      >
-        <span class="treatment-item-title">
-          <span>${t.title}</span>
-          ${t.priceHint ? `<span class="treatment-item-price tabular-nums">${t.priceHint}</span>` : ''}
-        </span>
-        <span class="treatment-item-summary">${t.summary}</span>
-      </button>
-    `,
+        <button
+          type="button"
+          class="treatment-item"
+          role="option"
+          aria-selected="${t.id === activeTreatmentId}"
+          data-treatment-id="${t.id}"
+        >
+          <span class="treatment-item-title">
+            <span>${t.title}</span>
+            ${t.priceHint ? `<span class="treatment-item-price tabular-nums">${t.priceHint}</span>` : ''}
+          </span>
+          <span class="treatment-item-summary">${t.summary}</span>
+        </button>
+      `,
     )
     .join('');
 
@@ -214,10 +394,13 @@ function renderTreatmentLens(): void {
   const t = TREATMENTS.find((item) => item.id === activeTreatmentId) ?? TREATMENTS[0];
   const hasPriceItem = Boolean(t.priceItemId);
   const inEstimate = t.priceItemId ? selectedEstimateIds.has(t.priceItemId) : false;
+  const show3DImplantLink = ['implantater', 'kroner', 'broer'].includes(t.id);
 
   lensEl.innerHTML = `
-    <div class="lens-scanline" aria-hidden="true"></div>
-    <h3 class="lens-title">${t.title}</h3>
+    <div class="lens-header-row">
+      <h2 class="lens-title">${t.title}</h2>
+      ${getToothAnatomySVG(t.id)}
+    </div>
     <p class="lens-description">${t.description}</p>
     ${t.highlightNote ? `<p class="lens-note">${t.highlightNote}</p>` : ''}
     ${
@@ -225,7 +408,7 @@ function renderTreatmentLens(): void {
         ? `
       <div class="lens-meta">
         <span class="text-muted">Vejledende pris</span>
-        <span class="lens-price-value tabular-nums">${t.priceHint}</span>
+        <strong class="tabular-nums">${t.priceHint}</strong>
       </div>
     `
         : ''
@@ -237,11 +420,16 @@ function renderTreatmentLens(): void {
           : `<a href="${CLINIC_INFO.bookingUrl}" target="_blank" rel="noopener noreferrer" class="btn-primary">Book tid online</a>`
       }
       ${
+        show3DImplantLink
+          ? `<button type="button" class="btn-secondary btn-compact" data-route-link="implantat">Se i 3D Implantat-studiet</button>`
+          : ''
+      }
+      ${
         hasPriceItem
-          ? `<button type="button" class="inline-button" id="lens-add-estimate" data-price-id="${t.priceItemId}">
+          ? `<button type="button" class="inline-button" id="lens-add-estimate">
                ${inEstimate ? 'Fjern fra overslag' : 'Læg i prisoverslag'}
              </button>`
-          : `<button type="button" class="inline-button" data-open-dialog="contact-dialog">Stil os et spørgsmål</button>`
+          : `<button type="button" class="inline-button" data-route-link="kontakt">Stil os et spørgsmål</button>`
       }
     </div>
   `;
@@ -256,8 +444,139 @@ function renderTreatmentLens(): void {
 }
 
 /* ==========================================================================
-   Prices & Interactive Estimate Builder
+   VIEW 3: Interactive 3D Implant Studio Controls
    ========================================================================== */
+
+function renderImplantPartsUI(): void {
+  const list = document.getElementById('implant-parts-list');
+  if (!list) return;
+
+  list.innerHTML = IMPLANT_PARTS.map(
+    (p) => `
+      <button
+        type="button"
+        class="part-card ${selectedImplantPart === p.id ? 'is-selected' : ''}"
+        data-select-part="${p.id}"
+      >
+        <div class="part-card-head">
+          <span class="part-card-title">${p.title}</span>
+          <span class="part-card-sub">${p.subtitle}</span>
+        </div>
+        <p class="part-card-detail">${p.detail}</p>
+      </button>
+    `,
+  ).join('');
+
+  list.querySelectorAll<HTMLButtonElement>('[data-select-part]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const part = btn.dataset.selectPart as 'crown' | 'abutment' | 'screw';
+      selectedImplantPart = part;
+      implantController?.highlightPart(part);
+      renderImplantPartsUI();
+    });
+  });
+}
+
+function renderImplantStepUI(): void {
+  const selector = document.getElementById('implant-step-selector');
+  const detail = document.getElementById('implant-step-detail');
+  if (!selector || !detail) return;
+
+  selector.innerHTML = IMPLANT_STEPS.map(
+    (s) => `
+      <button
+        type="button"
+        class="step-pill tabular-nums"
+        role="tab"
+        aria-selected="${currentImplantStep === s.step}"
+        data-implant-step="${s.step}"
+      >
+        Trin ${s.step}
+      </button>
+    `,
+  ).join('');
+
+  const info = IMPLANT_STEPS.find((s) => s.step === currentImplantStep) ?? IMPLANT_STEPS[0];
+  detail.innerHTML = `
+    <h3>${info.title}</h3>
+    <p>${info.description}</p>
+  `;
+
+  selector.querySelectorAll<HTMLButtonElement>('[data-implant-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentImplantStep = Number(btn.dataset.implantStep);
+      implantController?.setStep(currentImplantStep);
+      renderImplantStepUI();
+    });
+  });
+}
+
+function initImplantStudio(): void {
+  const webglEl = document.getElementById('implant-webgl');
+  const labelsEl = document.getElementById('implant-labels');
+  if (webglEl && labelsEl) {
+    implantController = initImplant3D(webglEl, labelsEl, (part) => {
+      selectedImplantPart = part;
+      if (implantMode !== 'exploded') {
+        setImplantMode('exploded');
+      }
+      implantController?.highlightPart(part);
+      renderImplantPartsUI();
+    });
+  }
+
+  const explodedBtn = document.getElementById('mode-exploded-btn');
+  const placementBtn = document.getElementById('mode-placement-btn');
+  const explodedPanel = document.getElementById('implant-exploded-panel');
+  const placementPanel = document.getElementById('implant-placement-panel');
+
+  function setImplantMode(nextMode: ImplantMode): void {
+    implantMode = nextMode;
+    explodedBtn?.setAttribute('aria-selected', String(nextMode === 'exploded'));
+    placementBtn?.setAttribute('aria-selected', String(nextMode === 'placement'));
+    if (explodedPanel) explodedPanel.hidden = nextMode !== 'exploded';
+    if (placementPanel) placementPanel.hidden = nextMode !== 'placement';
+    implantController?.setMode(nextMode);
+    if (nextMode === 'placement') {
+      implantController?.setStep(currentImplantStep);
+      renderImplantStepUI();
+    } else {
+      implantController?.highlightPart(selectedImplantPart);
+      renderImplantPartsUI();
+    }
+  }
+
+  explodedBtn?.addEventListener('click', () => setImplantMode('exploded'));
+  placementBtn?.addEventListener('click', () => setImplantMode('placement'));
+
+  document.getElementById('implant-prev-step')?.addEventListener('click', () => {
+    currentImplantStep = currentImplantStep > 1 ? currentImplantStep - 1 : 4;
+    implantController?.setStep(currentImplantStep);
+    renderImplantStepUI();
+  });
+
+  document.getElementById('implant-next-step')?.addEventListener('click', () => {
+    currentImplantStep = currentImplantStep < 4 ? currentImplantStep + 1 : 1;
+    implantController?.setStep(currentImplantStep);
+    renderImplantStepUI();
+  });
+
+  renderImplantPartsUI();
+  renderImplantStepUI();
+}
+
+/* ==========================================================================
+   VIEW 4: Prices & Integrated Estimate Calculator
+   ========================================================================== */
+
+function formatDKK(amount: number): string {
+  return (
+    amount.toLocaleString('da-DK', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + ' kr.'
+  );
+}
 
 function toggleEstimateItem(id: string): void {
   if (selectedEstimateIds.has(id)) {
@@ -270,12 +589,11 @@ function toggleEstimateItem(id: string): void {
 }
 
 function updateEstimateUI(): void {
-  const countEl = document.getElementById('estimate-count');
-  const triggerEl = document.getElementById('estimate-trigger');
   const count = selectedEstimateIds.size;
-
-  if (countEl) countEl.textContent = String(count);
-  if (triggerEl) triggerEl.classList.toggle('has-items', count > 0);
+  const hudBtn = document.getElementById('hud-estimate-btn');
+  const hudCount = document.getElementById('hud-estimate-count');
+  if (hudBtn) hudBtn.hidden = count === 0;
+  if (hudCount) hudCount.textContent = String(count);
 
   const itemsWrap = document.getElementById('estimate-items');
   const totalEl = document.getElementById('estimate-total');
@@ -285,7 +603,7 @@ function updateEstimateUI(): void {
   const total = selected.reduce((sum, p) => sum + p.price, 0);
 
   if (selected.length === 0) {
-    itemsWrap.innerHTML = `<p class="text-muted">Du har endnu ikke valgt ydelser. Klik på + ud for en eller flere ydelser i prislisten for at beregne et vejledende overslag.</p>`;
+    itemsWrap.innerHTML = `<p class="text-muted">Klik på + ved en ydelse i tabellen til venstre for at føje den til dit vejledende overslag.</p>`;
   } else {
     itemsWrap.innerHTML = `
       <ul class="estimate-list">
@@ -295,7 +613,7 @@ function updateEstimateUI(): void {
             <li class="estimate-list-item">
               <span>${item.name}</span>
               <span>
-                <strong class="tabular-nums">${item.prefix} ${item.priceDisplay}</strong>
+                <strong class="tabular-nums">${item.priceDisplay}</strong>
                 <button type="button" class="estimate-remove" data-remove-estimate="${item.id}" aria-label="Fjern ${item.name}">✕</button>
               </span>
             </li>
@@ -402,12 +720,10 @@ function initPrices(): void {
   updateEstimateUI();
 
   const searchInput = document.getElementById('price-search') as HTMLInputElement | null;
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      priceSearchQuery = searchInput.value;
-      renderPriceRows();
-    });
-  }
+  searchInput?.addEventListener('input', () => {
+    priceSearchQuery = searchInput.value;
+    renderPriceRows();
+  });
 
   document.getElementById('clear-estimate-btn')?.addEventListener('click', () => {
     selectedEstimateIds.clear();
@@ -418,44 +734,28 @@ function initPrices(): void {
 }
 
 /* ==========================================================================
-   Timeline (1963 -> Today)
+   VIEW 5: Clinic, Team (15) & 1963 Heritage (100% Real Photos Only)
    ========================================================================== */
 
-function initTimeline(): void {
-  const listEl = document.getElementById('timeline-list');
-  if (listEl) {
-    listEl.innerHTML = TIMELINE.map(
-      (entry) => `
-        <li class="timeline-entry reveal-item">
-          <span class="timeline-year">${entry.year}</span>
-          <div class="timeline-content">
-            <h4>${entry.title}</h4>
-            <p>${entry.text}</p>
-          </div>
-        </li>
-      `,
-    ).join('');
-  }
-
-  // Smooth optical rail progress tied to timeline scroll position
-  const track = document.getElementById('timeline-track');
-  const fill = document.getElementById('timeline-rail-fill');
-  if (!track || !fill) return;
-
-  const updateRail = () => {
-    const rect = track.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const progress = Math.min(1, Math.max(0.08, (vh * 0.72 - rect.top) / Math.max(rect.height, 1)));
-    fill.style.setProperty('--timeline-progress', progress.toFixed(3));
+function initClinicTabs(): void {
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-clinic-tab]');
+  const panels: Record<typeof activeClinicTab, HTMLElement | null> = {
+    holdet: document.getElementById('clinic-panel-holdet'),
+    historie: document.getElementById('clinic-panel-historie'),
+    anmeldelser: document.getElementById('clinic-panel-anmeldelser'),
   };
 
-  window.addEventListener('scroll', updateRail, { passive: true });
-  updateRail();
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.clinicTab as typeof activeClinicTab;
+      activeClinicTab = target;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.clinicTab === target)));
+      (Object.keys(panels) as (typeof activeClinicTab)[]).forEach((k) => {
+        if (panels[k]) panels[k]!.hidden = k !== target;
+      });
+    });
+  });
 }
-
-/* ==========================================================================
-   Team Gallery (15 members with dual-photo crossfade)
-   ========================================================================== */
 
 function renderTeamFilters(): void {
   const container = document.getElementById('team-filter');
@@ -517,7 +817,7 @@ function renderTeamGrid(): void {
             }
           </div>
           <div class="staff-info">
-            <h3 class="staff-name">${m.name}</h3>
+            <h2 class="staff-name">${m.name}</h2>
             <p class="staff-role">${m.role}</p>
           </div>
         </article>
@@ -526,29 +826,29 @@ function renderTeamGrid(): void {
     .join('');
 }
 
-/* ==========================================================================
-   Google Reviews
-   ========================================================================== */
+function initTimelineAndReviews(): void {
+  const listEl = document.getElementById('timeline-list');
+  if (listEl) {
+    listEl.innerHTML = TIMELINE.map(
+      (entry) => `
+        <li class="timeline-entry">
+          <span class="timeline-year">${entry.year}</span>
+          <div class="timeline-content">
+            <h4>${entry.title}</h4>
+            <p>${entry.text}</p>
+          </div>
+        </li>
+      `,
+    ).join('');
+  }
 
-function initReviews(): void {
-  const layout = document.getElementById('reviews-layout');
-  if (!layout) return;
-
-  // Present curated set of real Google reviews with varied editorial rhythm
-  const curated = [
-    REVIEWS.find((r) => r.id === 'bianca')!,
-    REVIEWS.find((r) => r.id === 'karina')!,
-    REVIEWS.find((r) => r.id === 'anja')!,
-    REVIEWS.find((r) => r.id === 'per')!,
-    REVIEWS.find((r) => r.id === 'peter')!,
-    REVIEWS.find((r) => r.id === 'lars')!,
-    REVIEWS.find((r) => r.id === 'alek')!,
-  ];
-
-  layout.innerHTML = curated
-    .map(
+  const reviewsEl = document.getElementById('reviews-layout');
+  if (reviewsEl) {
+    reviewsEl.innerHTML = REVIEWS.map(
       (r, idx) => `
-        <article class="review-card optical-surface ${idx === 0 || idx === 3 ? 'is-featured' : ''}">
+        <article class="review-card chamfer-panel optical-surface ${
+          idx === 1 || idx === 2 ? 'is-featured' : ''
+        }">
           <p class="review-quote">"${r.quote}"</p>
           <footer class="review-meta">
             <span class="review-author">${r.author}</span>
@@ -556,81 +856,12 @@ function initReviews(): void {
           </footer>
         </article>
       `,
-    )
-    .join('');
-}
-
-/* ==========================================================================
-   Scroll Effects (Header separation, nav spy, scroll-beam & reveal fallback)
-   ========================================================================== */
-
-function initScrollBehaviors(): void {
-  const header = document.getElementById('site-header');
-  const scrollBeam = document.getElementById('scroll-beam');
-  const supportsScrollTimeline = CSS.supports(
-    '(animation-timeline: scroll()) and (animation-range: 0% 100%)',
-  );
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const onScroll = () => {
-    const y = window.scrollY;
-    header?.classList.toggle('is-scrolled', y > 28);
-
-    if (scrollBeam && !supportsScrollTimeline) {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollBeam.style.transform = `scaleX(${Math.min(1, y / maxScroll)})`;
-    }
-  };
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  // Active nav highlight
-  const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav .nav-link'));
-  const sections = navLinks
-    .map((a) => document.querySelector<HTMLElement>(a.getAttribute('href') || ''))
-    .filter((s): s is HTMLElement => Boolean(s));
-
-  const sectionObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
-          navLinks.forEach((a) => {
-            a.classList.toggle('is-active', a.getAttribute('href') === `#${id}`);
-          });
-        }
-      }
-    },
-    { rootMargin: '-35% 0px -55% 0px' },
-  );
-  sections.forEach((sec) => sectionObserver.observe(sec));
-
-  // Progressive fallback for scroll-driven reveal items
-  const supportsViewTimeline = CSS.supports(
-    '(animation-timeline: view()) and (animation-range: entry)',
-  );
-  if (!supportsViewTimeline && !reducedMotion) {
-    const revealEls = document.querySelectorAll<HTMLElement>('.reveal-item');
-    revealEls.forEach((el) => el.classList.add('reveal-fallback'));
-
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            revealObserver.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12 },
-    );
-    revealEls.forEach((el) => revealObserver.observe(el));
+    ).join('');
   }
 }
 
 /* ==========================================================================
-   Contact Form (mailto handoff + instant confirmation)
+   VIEW 6: Contact Form
    ========================================================================== */
 
 function initContactForm(): void {
@@ -641,7 +872,7 @@ function initContactForm(): void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!form.checkValidity()) {
-      feedback.textContent = 'Udfyld venligst navn, gyldig e-mail og din besked.';
+      feedback.textContent = 'Udfyld venligst dit navn, en gyldig e-mail og din besked.';
       form.reportValidity();
       return;
     }
@@ -652,24 +883,12 @@ function initContactForm(): void {
     const subject = String(data.get('subject') || 'Henvendelse via soltand.dk').trim();
     const message = String(data.get('message') || '').trim();
 
-    feedback.textContent = `Tak, ${name}. Din besked er klargjort til ${CLINIC_INFO.email}. Vi svarer som regel allerede samme dag.`;
+    feedback.textContent = `Tak, ${name}. Din besked åbnes nu i dit mailprogram til ${CLINIC_INFO.email}.`;
 
-    const mailto = `mailto:${CLINIC_INFO.email}?subject=${encodeURIComponent(
+    window.location.href = `mailto:${CLINIC_INFO.email}?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(`Navn: ${name}\nE-mail: ${email}\n\n${message}`)}`;
-
-    window.location.href = mailto;
-
-    setTimeout(() => {
-      form.reset();
-      const dlg = form.closest<HTMLDialogElement>('dialog');
-      if (dlg) void closeDialogGracefully(dlg);
-      feedback.textContent = '';
-    }, 1800);
   });
-
-  // Expose helper for deep-linking from treatments if needed
-  (window as unknown as Record<string, unknown>).__openDialog = openDialogById;
 }
 
 /* ==========================================================================
@@ -677,11 +896,15 @@ function initContactForm(): void {
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const canvas = document.getElementById('optical-canvas');
-  if (canvas instanceof HTMLCanvasElement) {
-    initOpticalCanvas(canvas);
+  const archContainer = document.getElementById('arch-webgl');
+  const archHotspots = document.getElementById('arch-hotspots');
+  if (archContainer && archHotspots) {
+    archController = initDentalArch3D(archContainer, archHotspots, (route, extra) => {
+      navigateTo(route, extra);
+    });
   }
 
+  initImplantStudio();
   initCursorEngine();
   initDialogs();
   initOpeningHoursAndStatus();
@@ -691,12 +914,11 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTreatmentLens();
 
   initPrices();
-  initTimeline();
-
+  initClinicTabs();
   renderTeamFilters();
   renderTeamGrid();
-
-  initReviews();
-  initScrollBehaviors();
+  initTimelineAndReviews();
   initContactForm();
+
+  initRouter();
 });
