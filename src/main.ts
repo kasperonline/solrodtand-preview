@@ -14,20 +14,40 @@ import {
   type StaffRoleGroup,
   type TreatmentCategory,
 } from './data/clinicData';
-import { initDentalArch3D } from './modules/dentalArch3D';
 import { initCursorEngine } from './modules/cursorEngine';
 import { closeDialogGracefully, initDialogs, openDialogById } from './modules/dialogs';
 
 /* ==========================================================================
-   State
+   State (persisted across subpages via sessionStorage for estimate items)
    ========================================================================== */
+
+const ESTIMATE_STORAGE_KEY = 'soltand_estimate_ids';
+
+function loadSavedEstimate(): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(ESTIMATE_STORAGE_KEY);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set<string>(parsed) : new Set<string>();
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function saveEstimate(ids: Set<string>): void {
+  try {
+    sessionStorage.setItem(ESTIMATE_STORAGE_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Ignore storage restriction
+  }
+}
 
 let activeTreatmentCategory: 'alle' | TreatmentCategory = 'alle';
 let activeTreatmentId: string = TREATMENTS[0].id;
 
 let activePriceCategory: 'alle' | PriceCategory = 'alle';
 let priceSearchQuery = '';
-const selectedEstimateIds = new Set<string>();
+const selectedEstimateIds = loadSavedEstimate();
 
 let activeStaffGroup: 'alle' | StaffRoleGroup = 'alle';
 
@@ -131,8 +151,13 @@ function initOpeningHoursAndStatus(): void {
 }
 
 /* ==========================================================================
-   Treatments Workbench
+   Treatments Workbench (behandlinger.html)
    ========================================================================== */
+
+function getFilteredTreatments() {
+  if (activeTreatmentCategory === 'alle') return TREATMENTS;
+  return TREATMENTS.filter((t) => t.category === activeTreatmentCategory);
+}
 
 function renderTreatmentFilters(): void {
   const container = document.getElementById('treatment-filter');
@@ -164,11 +189,6 @@ function renderTreatmentFilters(): void {
       renderTreatmentLens();
     });
   });
-}
-
-function getFilteredTreatments() {
-  if (activeTreatmentCategory === 'alle') return TREATMENTS;
-  return TREATMENTS.filter((t) => t.category === activeTreatmentCategory);
 }
 
 function renderTreatmentList(): void {
@@ -217,7 +237,7 @@ function renderTreatmentLens(): void {
 
   lensEl.innerHTML = `
     <div class="lens-scanline" aria-hidden="true"></div>
-    <h3 class="lens-title">${t.title}</h3>
+    <h2 class="lens-title">${t.title}</h2>
     <p class="lens-description">${t.description}</p>
     ${t.highlightNote ? `<p class="lens-note">${t.highlightNote}</p>` : ''}
     ${
@@ -239,9 +259,9 @@ function renderTreatmentLens(): void {
       ${
         hasPriceItem
           ? `<button type="button" class="inline-button" id="lens-add-estimate" data-price-id="${t.priceItemId}">
-               ${inEstimate ? 'Fjern fra overslag' : 'Læg i prisoverslag'}
+               ${inEstimate ? 'Valgt i prisoverslag (se priser)' : 'Læg i prisoverslag'}
              </button>`
-          : `<button type="button" class="inline-button" data-open-dialog="contact-dialog">Stil os et spørgsmål</button>`
+          : `<a href="./kontakt.html" class="inline-link">Stil os et spørgsmål</a>`
       }
     </div>
   `;
@@ -249,14 +269,18 @@ function renderTreatmentLens(): void {
   const addBtn = document.getElementById('lens-add-estimate');
   if (addBtn && t.priceItemId) {
     addBtn.addEventListener('click', () => {
-      toggleEstimateItem(t.priceItemId!);
-      renderTreatmentLens();
+      if (selectedEstimateIds.has(t.priceItemId!)) {
+        window.location.href = './priser.html';
+      } else {
+        toggleEstimateItem(t.priceItemId!);
+        renderTreatmentLens();
+      }
     });
   }
 }
 
 /* ==========================================================================
-   Prices & Interactive Estimate Builder
+   Prices & Interactive Estimate Builder (priser.html)
    ========================================================================== */
 
 function toggleEstimateItem(id: string): void {
@@ -265,6 +289,7 @@ function toggleEstimateItem(id: string): void {
   } else {
     selectedEstimateIds.add(id);
   }
+  saveEstimate(selectedEstimateIds);
   updateEstimateUI();
   renderPriceRows();
 }
@@ -411,6 +436,7 @@ function initPrices(): void {
 
   document.getElementById('clear-estimate-btn')?.addEventListener('click', () => {
     selectedEstimateIds.clear();
+    saveEstimate(selectedEstimateIds);
     updateEstimateUI();
     renderPriceRows();
     renderTreatmentLens();
@@ -418,7 +444,7 @@ function initPrices(): void {
 }
 
 /* ==========================================================================
-   Timeline (1963 -> Today)
+   Timeline (index.html — Om os)
    ========================================================================== */
 
 function initTimeline(): void {
@@ -437,7 +463,6 @@ function initTimeline(): void {
     ).join('');
   }
 
-  // Smooth optical rail progress tied to timeline scroll position
   const track = document.getElementById('timeline-track');
   const fill = document.getElementById('timeline-rail-fill');
   if (!track || !fill) return;
@@ -454,7 +479,7 @@ function initTimeline(): void {
 }
 
 /* ==========================================================================
-   Team Gallery (15 members with dual-photo crossfade)
+   Team Gallery (personale.html)
    ========================================================================== */
 
 function renderTeamFilters(): void {
@@ -517,7 +542,7 @@ function renderTeamGrid(): void {
             }
           </div>
           <div class="staff-info">
-            <h3 class="staff-name">${m.name}</h3>
+            <h2 class="staff-name">${m.name}</h2>
             <p class="staff-role">${m.role}</p>
           </div>
         </article>
@@ -527,14 +552,13 @@ function renderTeamGrid(): void {
 }
 
 /* ==========================================================================
-   Google Reviews
+   Google Reviews (index.html — Oplevelser fra patienter)
    ========================================================================== */
 
 function initReviews(): void {
   const layout = document.getElementById('reviews-layout');
   if (!layout) return;
 
-  // Present curated set of real Google reviews with varied editorial rhythm
   const curated = [
     REVIEWS.find((r) => r.id === 'bianca')!,
     REVIEWS.find((r) => r.id === 'karina')!,
@@ -561,7 +585,7 @@ function initReviews(): void {
 }
 
 /* ==========================================================================
-   Scroll Effects (Header separation, nav spy, scroll-beam & reveal fallback)
+   Scroll Effects & Multi-Page Active Nav State
    ========================================================================== */
 
 function initScrollBehaviors(): void {
@@ -571,10 +595,11 @@ function initScrollBehaviors(): void {
     '(animation-timeline: scroll()) and (animation-range: 0% 100%)',
   );
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isSubpage = document.querySelector('.subpage-main') !== null;
 
   const onScroll = () => {
     const y = window.scrollY;
-    header?.classList.toggle('is-scrolled', y > 28);
+    header?.classList.toggle('is-scrolled', isSubpage || y > 28);
 
     if (scrollBeam && !supportsScrollTimeline) {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -585,26 +610,35 @@ function initScrollBehaviors(): void {
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Active nav highlight
+  // Highlight current page link or in-page #klinikken section on homepage
+  const path = window.location.pathname.toLowerCase();
   const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav .nav-link'));
-  const sections = navLinks
-    .map((a) => document.querySelector<HTMLElement>(a.getAttribute('href') || ''))
-    .filter((s): s is HTMLElement => Boolean(s));
 
-  const sectionObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
+  if (!isSubpage) {
+    const omOsSection = document.getElementById('klinikken');
+    if (omOsSection) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const inOmOs = entries[0]?.isIntersecting ?? false;
           navLinks.forEach((a) => {
-            a.classList.toggle('is-active', a.getAttribute('href') === `#${id}`);
+            if (a.getAttribute('href')?.includes('#klinikken')) {
+              a.classList.toggle('is-active', inOmOs);
+            }
           });
-        }
+        },
+        { rootMargin: '-30% 0px -50% 0px' },
+      );
+      observer.observe(omOsSection);
+    }
+  } else {
+    navLinks.forEach((a) => {
+      const href = (a.getAttribute('href') || '').replace(/^\.\//, '').split('#')[0];
+      if (href && path.endsWith(href)) {
+        a.classList.add('is-active');
+        a.setAttribute('aria-current', 'page');
       }
-    },
-    { rootMargin: '-35% 0px -55% 0px' },
-  );
-  sections.forEach((sec) => sectionObserver.observe(sec));
+    });
+  }
 
   // Progressive fallback for scroll-driven reveal items
   const supportsViewTimeline = CSS.supports(
@@ -630,45 +664,45 @@ function initScrollBehaviors(): void {
 }
 
 /* ==========================================================================
-   Contact Form (mailto handoff + instant confirmation)
+   Contact Forms (both dialog & inline page form on kontakt.html)
    ========================================================================== */
 
-function initContactForm(): void {
-  const form = document.getElementById('contact-form') as HTMLFormElement | null;
-  const feedback = document.getElementById('contact-feedback');
-  if (!form || !feedback) return;
+function initContactForms(): void {
+  document.querySelectorAll<HTMLFormElement>('.js-contact-form').forEach((form) => {
+    const feedback = form.querySelector<HTMLElement>('.form-feedback');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        if (feedback) {
+          feedback.textContent = 'Udfyld venligst navn, gyldig e-mail og din besked.';
+        }
+        form.reportValidity();
+        return;
+      }
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!form.checkValidity()) {
-      feedback.textContent = 'Udfyld venligst navn, gyldig e-mail og din besked.';
-      form.reportValidity();
-      return;
-    }
+      const data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      const email = String(data.get('email') || '').trim();
+      const subject = String(data.get('subject') || 'Henvendelse via soltand.dk').trim();
+      const message = String(data.get('message') || '').trim();
 
-    const data = new FormData(form);
-    const name = String(data.get('name') || '').trim();
-    const email = String(data.get('email') || '').trim();
-    const subject = String(data.get('subject') || 'Henvendelse via soltand.dk').trim();
-    const message = String(data.get('message') || '').trim();
+      if (feedback) {
+        feedback.textContent = `Tak, ${name}. Din besked er klargjort til ${CLINIC_INFO.email}. Vi svarer som regel allerede samme dag.`;
+      }
 
-    feedback.textContent = `Tak, ${name}. Din besked er klargjort til ${CLINIC_INFO.email}. Vi svarer som regel allerede samme dag.`;
+      window.location.href = `mailto:${CLINIC_INFO.email}?subject=${encodeURIComponent(
+        subject,
+      )}&body=${encodeURIComponent(`Navn: ${name}\nE-mail: ${email}\n\n${message}`)}`;
 
-    const mailto = `mailto:${CLINIC_INFO.email}?subject=${encodeURIComponent(
-      subject,
-    )}&body=${encodeURIComponent(`Navn: ${name}\nE-mail: ${email}\n\n${message}`)}`;
-
-    window.location.href = mailto;
-
-    setTimeout(() => {
-      form.reset();
-      const dlg = form.closest<HTMLDialogElement>('dialog');
-      if (dlg) void closeDialogGracefully(dlg);
-      feedback.textContent = '';
-    }, 1800);
+      setTimeout(() => {
+        form.reset();
+        const dlg = form.closest<HTMLDialogElement>('dialog');
+        if (dlg) void closeDialogGracefully(dlg);
+        if (feedback) feedback.textContent = '';
+      }, 1800);
+    });
   });
 
-  // Expose helper for deep-linking from treatments if needed
   (window as unknown as Record<string, unknown>).__openDialog = openDialogById;
 }
 
@@ -679,7 +713,7 @@ function initContactForm(): void {
 document.addEventListener('DOMContentLoaded', () => {
   const archEl = document.getElementById('arch-webgl');
   if (archEl) {
-    initDentalArch3D(archEl);
+    void import('./modules/dentalArch3D').then((m) => m.initDentalArch3D(archEl));
   }
 
   initCursorEngine();
@@ -698,5 +732,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initReviews();
   initScrollBehaviors();
-  initContactForm();
+  initContactForms();
 });

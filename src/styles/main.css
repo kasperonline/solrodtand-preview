@@ -567,8 +567,13 @@ a {
 }
 
 /* ==========================================================================
-   Shared Section Rhythm
+   Shared Section Rhythm & Subpage Offset
    ========================================================================== */
+
+.subpage-main {
+  padding-top: calc(var(--header-height) + 12px);
+  min-height: calc(100svh - 120px);
+}
 
 .section {
   position: relative;
@@ -1298,6 +1303,7 @@ a {
   margin-bottom: 32px;
 }
 
+.contact-block h2,
 .contact-block h3 {
   margin: 0 0 10px;
   font-family: var(--font-display);
@@ -1331,6 +1337,7 @@ a {
   background: var(--bg-surface-solid);
 }
 
+.hours-panel h2,
 .hours-panel h3 {
   margin: 0 0 20px;
   font-family: var(--font-display);

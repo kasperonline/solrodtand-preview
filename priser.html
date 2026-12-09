@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Priser | Solrød Tandklinik</title>
+    <meta
+      name="description"
+      content="Gældende prisliste på tandbehandlinger hos Solrød Tandklinik."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <div class="cursor-aura" id="cursor-aura" aria-hidden="true"></div>
+    <div class="scroll-beam" id="scroll-beam" aria-hidden="true"></div>
+
+    <header class="site-header is-scrolled" id="site-header">
+      <div class="header-inner container">
+        <a href="./index.html" class="brand" aria-label="Solrød Tandklinik forside">
+          <img
+            src="./assets/clinic/logo-black.png"
+            alt="Solrød Tandklinik"
+            class="brand-logo"
+            width="136"
+            height="46"
+          />
+        </a>
+
+        <nav class="site-nav" aria-label="Hovednavigation">
+          <a href="./behandlinger.html" class="nav-link">Behandlinger</a>
+          <a href="./priser.html" class="nav-link is-active" aria-current="page">Priser</a>
+          <a href="./index.html#klinikken" class="nav-link">Om os</a>
+          <a href="./personale.html" class="nav-link">Personale</a>
+          <a href="./kontakt.html" class="nav-link">Kontakt</a>
+        </nav>
+
+        <div class="header-actions">
+          <a
+            href="tel:+4556141088"
+            class="header-phone"
+            aria-label="Ring til Solrød Tandklinik på 56 14 10 88"
+          >
+            <span class="status-dot" id="header-status-dot" aria-hidden="true"></span>
+            <span class="tabular-nums">56 14 10 88</span>
+          </a>
+          <a
+            href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary magnetic"
+          >
+            Online booking
+          </a>
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menu-toggle"
+            aria-label="Åbn menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-dialog"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="subpage-main">
+      <section class="section" id="priser" aria-labelledby="prices-heading">
+        <div class="container">
+          <div class="section-header section-header-split">
+            <div>
+              <h1 id="prices-heading" class="section-title">Gældende prisliste</h1>
+              <p class="section-intro">
+                Fuldt overblik over faste og øvrige ydelser. Klik på plus ved en ydelse for at sammensætte et uforpligtende overslag.
+              </p>
+            </div>
+            <div class="price-search-wrap">
+              <label for="price-search" class="sr-only">Søg i prislisten</label>
+              <input
+                type="search"
+                id="price-search"
+                class="search-input"
+                placeholder="Søg fx tandrensning, krone, blegning..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="prices-controls">
+            <div
+              class="segmented-control"
+              id="price-filter"
+              role="tablist"
+              aria-label="Filtrer prisliste"
+            ></div>
+
+            <button
+              type="button"
+              class="estimate-trigger"
+              id="estimate-trigger"
+              data-open-dialog="estimate-dialog"
+            >
+              <span>Dit overslag</span>
+              <span class="estimate-count tabular-nums" id="estimate-count">0</span>
+            </button>
+          </div>
+
+          <div class="price-table-surface optical-surface">
+            <div class="price-table-head" aria-hidden="true">
+              <span>Behandling</span>
+              <span class="price-col-right">Pris</span>
+              <span class="price-col-action">Overslag</span>
+            </div>
+            <ul class="price-rows" id="price-rows"></ul>
+            <p class="empty-state" id="price-empty" hidden>
+              Ingen ydelser matcher din søgning. Prøv et andet søgeord eller nulstil filteret.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img
+            src="./assets/clinic/logo-black.png"
+            alt="Solrød Tandklinik"
+            class="footer-logo"
+            width="118"
+            height="40"
+          />
+          <p class="text-muted">Solrød Center 120, 1. sal, 2680 Solrød Strand · Tlf. 56 14 10 88</p>
+        </div>
+
+        <div class="footer-links">
+          <a href="./index.html">Forside</a>
+          <a href="./behandlinger.html">Behandlinger</a>
+          <a href="./personale.html">Personale</a>
+          <a href="./kontakt.html">Kontakt</a>
+          <a href="https://www.facebook.com/solroedtandklinik" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href="https://www.instagram.com/solrod_tandklinik/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <button type="button" class="footer-link-btn" data-open-dialog="jobs-dialog">Ledige stillinger</button>
+          <button type="button" class="footer-link-btn" data-open-dialog="privacy-dialog">Privatliv og cookies</button>
+        </div>
+
+        <p class="footer-copy text-muted">Copyright 2026 © Soltand.dk</p>
+      </div>
+    </footer>
+
+    <!-- Estimate Calculator Dialog -->
+    <dialog id="estimate-dialog" class="modal-dialog" closedby="any" aria-labelledby="estimate-title">
+      <div class="dialog-head">
+        <h1 id="estimate-title" class="dialog-title">Dit uforpligtende prisoverslag</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk overslag">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div id="estimate-items"></div>
+        <div class="estimate-summary" id="estimate-summary">
+          <span>Vejledende total</span>
+          <strong class="tabular-nums" id="estimate-total">0,00 kr.</strong>
+        </div>
+        <p class="text-muted dialog-note">
+          Bemærk at priser på ikke-faste ydelser er "fra-priser". Du får altid gennemgået en konkret og gennemsigtig behandlingsplan, inden en behandling sættes i gang.
+        </p>
+        <div class="dialog-actions">
+          <a
+            href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary"
+          >
+            Book tid online
+          </a>
+          <button type="button" class="btn-secondary" id="clear-estimate-btn">Nulstil overslag</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="mobile-nav-dialog" class="modal-dialog modal-drawer" closedby="any" aria-labelledby="mobile-nav-title">
+      <div class="dialog-head">
+        <h1 id="mobile-nav-title" class="dialog-title">Navigation</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk menu">✕</button>
+      </div>
+      <nav class="mobile-nav-links" aria-label="Mobilnavigation">
+        <a href="./index.html" data-mobile-link>Forside</a>
+        <a href="./behandlinger.html" data-mobile-link>Behandlinger</a>
+        <a href="./priser.html" data-mobile-link>Priser</a>
+        <a href="./index.html#klinikken" data-mobile-link>Om os</a>
+        <a href="./personale.html" data-mobile-link>Personale</a>
+        <a href="./kontakt.html" data-mobile-link>Kontakt</a>
+      </nav>
+      <div class="mobile-nav-actions">
+        <a href="https://patientportal.dentalsuite.dk/?Databaseid=900171" target="_blank" rel="noopener noreferrer" class="btn-primary">Online booking</a>
+        <a href="tel:+4556141088" class="btn-secondary tabular-nums">Ring 56 14 10 88</a>
+      </div>
+    </dialog>
+
+    <dialog id="jobs-dialog" class="modal-dialog" closedby="any" aria-labelledby="jobs-title">
+      <div class="dialog-head">
+        <h1 id="jobs-title" class="dialog-title">Ledige stillinger</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk vindue">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p><strong>P.t. ingen ledige stillinger</strong></p>
+        <p>Du er altid velkommen til at sende en uopfordret ansøgning og dit CV med foto til <a href="mailto:job@soltand.dk">job@soltand.dk</a>.</p>
+        <div class="dialog-actions">
+          <a href="mailto:job@soltand.dk?subject=Uopfordret%20ans%C3%B8gning%20-%20Solr%C3%B8d%20Tandklinik" class="btn-primary" autofocus>Send ansøgning på mail</a>
+          <button type="button" class="btn-secondary" data-close-dialog>Luk</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="privacy-dialog" class="modal-dialog" closedby="any" aria-labelledby="privacy-title">
+      <div class="dialog-head">
+        <h1 id="privacy-title" class="dialog-title">Privatliv og cookies</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk vindue">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p>Solrød Tandklinik behandler dine personoplysninger fortroligt og i overensstemmelse med gældende databeskyttelseslovgivning. Kontakt os på <a href="mailto:kontakt@soltand.dk">kontakt@soltand.dk</a> ved spørgsmål.</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn-primary" data-close-dialog autofocus>Forstået</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
