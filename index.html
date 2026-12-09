@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Solrød Tandklinik | Fremtidens tandpleje i trygge rammer</title>
+    <meta
+      name="description"
+      content="Solrød Tandklinik i Solrød Center. Alle tandbehandlinger under ét tag med moderne udstyr, høj faglighed og trygge rammer siden 1963."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+
+    <!-- Subtle optical cursor aura (desktop fine pointer only) -->
+    <div class="cursor-aura" id="cursor-aura" aria-hidden="true"></div>
+
+    <!-- Scroll optical progress hairline -->
+    <div class="scroll-beam" id="scroll-beam" aria-hidden="true"></div>
+
+    <header class="site-header" id="site-header">
+      <div class="header-inner container">
+        <a href="#top" class="brand" aria-label="Solrød Tandklinik forside">
+          <img
+            src="./assets/clinic/logo-black.png"
+            alt="Solrød Tandklinik"
+            class="brand-logo"
+            width="136"
+            height="46"
+          />
+        </a>
+
+        <nav class="site-nav" aria-label="Hovednavigation">
+          <a href="#behandlinger" class="nav-link">Behandlinger</a>
+          <a href="#priser" class="nav-link">Priser</a>
+          <a href="#klinikken" class="nav-link">Om os</a>
+          <a href="#personale" class="nav-link">Personale</a>
+          <a href="#kontakt" class="nav-link">Kontakt</a>
+        </nav>
+
+        <div class="header-actions">
+          <a
+            href="tel:+4556141088"
+            class="header-phone"
+            aria-label="Ring til Solrød Tandklinik på 56 14 10 88"
+          >
+            <span class="status-dot" id="header-status-dot" aria-hidden="true"></span>
+            <span class="tabular-nums">56 14 10 88</span>
+          </a>
+          <a
+            href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary magnetic"
+          >
+            Online booking
+          </a>
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menu-toggle"
+            aria-label="Åbn menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-dialog"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- HERO: Full-bleed luminous optical stage -->
+      <section class="hero" id="top" aria-labelledby="hero-heading">
+        <div class="hero-media" id="hero-media" aria-hidden="true">
+          <img
+            src="./assets/generated/hero-porcelain-prism.jpg"
+            alt=""
+            class="hero-bg-image"
+            fetchpriority="high"
+          />
+          <canvas id="optical-canvas" class="optical-canvas"></canvas>
+          <div class="hero-vignette"></div>
+        </div>
+
+        <div class="hero-content container">
+          <div class="hero-copy">
+            <h1 id="hero-heading" class="hero-title">
+              Sunde smil for livet.<br />Præcision i trygge rammer.
+            </h1>
+            <p class="hero-subtitle">
+              Alle tandbehandlinger samlet under ét tag i Solrød Center, med moderne udstyr og særlig omsorg for dig med tandlægeskræk.
+            </p>
+            <div class="hero-actions">
+              <a
+                href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary btn-large magnetic"
+              >
+                <span>Bestil tid online</span>
+                <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h12m0 0-4.5-4.5M16 10l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <button
+                type="button"
+                class="hero-text-action"
+                data-open-dialog="acute-dialog"
+              >
+                Akutte tandsmerter eller tandskade?
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TREATMENTS: Interactive Optical Treatment Workbench -->
+      <section class="section section-treatments" id="behandlinger" aria-labelledby="treatments-heading">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="treatments-heading" class="section-title">Alle behandlinger under ét tag</h2>
+            <p class="section-intro">
+              Hele dit behandlingsforløb foregår hos vores eget team af tandlæger, tandplejere og klinikassistenter, så ingen viden går tabt undervejs.
+            </p>
+          </div>
+
+          <div
+            class="segmented-control"
+            id="treatment-filter"
+            role="tablist"
+            aria-label="Filtrer behandlinger efter kategori"
+          ></div>
+
+          <div class="treatment-workbench">
+            <div
+              class="treatment-list"
+              id="treatment-list"
+              role="listbox"
+              aria-label="Vælg en behandling for at se detaljer"
+            ></div>
+
+            <article
+              class="treatment-lens optical-surface"
+              id="treatment-lens"
+              aria-live="polite"
+            ></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRICES: Searchable price table + interactive estimate builder -->
+      <section class="section section-prices" id="priser" aria-labelledby="prices-heading">
+        <div class="container">
+          <div class="section-header section-header-split">
+            <div>
+              <h2 id="prices-heading" class="section-title">Gældende prisliste</h2>
+              <p class="section-intro">
+                Fuldt overblik over faste og øvrige ydelser. Klik på plus ved en ydelse for at sammensætte et uforpligtende overslag.
+              </p>
+            </div>
+            <div class="price-search-wrap">
+              <label for="price-search" class="sr-only">Søg i prislisten</label>
+              <input
+                type="search"
+                id="price-search"
+                class="search-input"
+                placeholder="Søg fx tandrensning, krone, blegning..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="prices-controls">
+            <div
+              class="segmented-control"
+              id="price-filter"
+              role="tablist"
+              aria-label="Filtrer prisliste"
+            ></div>
+
+            <button
+              type="button"
+              class="estimate-trigger"
+              id="estimate-trigger"
+              data-open-dialog="estimate-dialog"
+            >
+              <span>Dit overslag</span>
+              <span class="estimate-count tabular-nums" id="estimate-count">0</span>
+            </button>
+          </div>
+
+          <div class="price-table-surface optical-surface">
+            <div class="price-table-head" aria-hidden="true">
+              <span>Behandling</span>
+              <span class="price-col-right">Pris</span>
+              <span class="price-col-action">Overslag</span>
+            </div>
+            <ul class="price-rows" id="price-rows"></ul>
+            <p class="empty-state" id="price-empty" hidden>
+              Ingen ydelser matcher din søgning. Prøv et andet søgeord eller nulstil filteret.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLINIC & HISTORY: Editorial stage + Scroll-driven 1963 timeline -->
+      <section class="section section-clinic" id="klinikken" aria-labelledby="clinic-heading">
+        <div class="container">
+          <div class="clinic-editorial">
+            <div class="clinic-text">
+              <h2 id="clinic-heading" class="section-title">
+                Moderne udstyr, lys indretning og rødder tilbage til 1963
+              </h2>
+              <p>
+                Hos Solrød Tandklinik ønsker vi at skabe sunde smil, som vores patienter kan bevare hele livet. Vi har indrettet klinikken i Solrød Center, så den er lys, venlig og rolig med elevator og let adgang for kørestolsbrugere.
+              </p>
+              <p>
+                Vi benytter det nyeste udstyr og deltager løbende på kurser i ind- og udland for hele tiden at være helt opdaterede med den nyeste viden inden for faget.
+              </p>
+              <button
+                type="button"
+                class="btn-secondary magnetic"
+                data-open-dialog="contact-dialog"
+              >
+                Har du spørgsmål til klinikken?
+              </button>
+            </div>
+
+            <div class="clinic-gallery">
+              <figure class="gallery-feature optical-surface reveal-item">
+                <img
+                  src="./assets/generated/future-clinic-optics.jpg"
+                  alt="Fremtidens lyse skandinaviske tandklinik i hvid mineralsten, lyst egetræ og blød optisk belysning"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="gallery-pair">
+                <figure class="gallery-sub optical-surface reveal-item">
+                  <img
+                    src="./assets/clinic/soren-anne-marie.webp"
+                    alt="Tandlæge Søren og klinikassistent Anne Marie smiler på Solrød Tandklinik"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure class="gallery-sub optical-surface reveal-item">
+                  <img
+                    src="./assets/clinic/henrik-og-kunde.webp"
+                    alt="Tandlæge Henrik i rolig samtale med en patient på klinikken"
+                    loading="lazy"
+                  />
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scroll-driven timeline -->
+          <div class="timeline-block">
+            <h3 class="timeline-heading">Vores historie i Solrød</h3>
+            <div class="timeline-track" id="timeline-track">
+              <div class="timeline-rail" aria-hidden="true">
+                <div class="timeline-rail-fill" id="timeline-rail-fill"></div>
+              </div>
+              <ol class="timeline-list" id="timeline-list"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TEAM: 15 real staff members with dual-portrait hover crossfade -->
+      <section class="section section-team" id="personale" aria-labelledby="team-heading">
+        <div class="container">
+          <div class="section-header section-header-split">
+            <div>
+              <h2 id="team-heading" class="section-title">Mød holdet bag dit smil</h2>
+              <p class="section-intro">
+                Et fagligt stolt team på 15 medarbejdere: fire tandlæger, tre tandplejere, syv klinikassistenter og elever samt vores klinikadministrator.
+              </p>
+            </div>
+            <figure class="team-group-preview optical-surface">
+              <img
+                src="./assets/clinic/gruppebillede.webp"
+                alt="Hele personalet hos Solrød Tandklinik samlet på gruppebillede"
+                loading="lazy"
+              />
+            </figure>
+          </div>
+
+          <div
+            class="segmented-control"
+            id="team-filter"
+            role="tablist"
+            aria-label="Filtrer personale efter faggruppe"
+          ></div>
+
+          <div class="team-grid" id="team-grid"></div>
+        </div>
+      </section>
+
+      <!-- REVIEWS: Real Google testimonials -->
+      <section class="section section-reviews" id="anmeldelser" aria-labelledby="reviews-heading">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="reviews-heading" class="section-title">Oplevelser fra vores patienter</h2>
+            <p class="section-intro">
+              Ægte anmeldelser fra Google, som fremhæver tryghed, grundig rådgivning og ingen ventetid.
+            </p>
+          </div>
+
+          <div class="reviews-layout" id="reviews-layout"></div>
+        </div>
+      </section>
+
+      <!-- CONTACT & LOCATION -->
+      <section class="section section-contact" id="kontakt" aria-labelledby="contact-heading">
+        <div class="container">
+          <div class="contact-grid">
+            <div class="contact-primary">
+              <h2 id="contact-heading" class="section-title">Find vej og kontakt os</h2>
+              <p class="contact-live-status" id="contact-live-status"></p>
+
+              <div class="contact-details">
+                <div class="contact-block">
+                  <h3>Adresse og adgang</h3>
+                  <p>
+                    Solrød Center 120, 1. sal<br />
+                    2680 Solrød Strand
+                  </p>
+                  <p class="text-muted">
+                    Indgang på bagsiden af bygningen ved blomsterbutikken "De Kreative Tøser". Gratis 2-timers parkering lige ved døren samt elevator og let adgang for kørestolsbrugere.
+                  </p>
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Solr%C3%B8d+Center+120,+2680+Solr%C3%B8d+Strand"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-link"
+                  >
+                    Åbn rutevejledning i Google Maps
+                  </a>
+                </div>
+
+                <div class="contact-block">
+                  <h3>Telefon og e-mail</h3>
+                  <p>
+                    <a href="tel:+4556141088" class="contact-big-link tabular-nums">56 14 10 88</a>
+                  </p>
+                  <p>
+                    <a href="mailto:kontakt@soltand.dk" class="inline-link">kontakt@soltand.dk</a>
+                  </p>
+                  <p class="text-muted">
+                    Vi bestræber os på at svare på din mail allerede samme dag, vi modtager den.
+                  </p>
+                </div>
+              </div>
+
+              <div class="contact-cta-row">
+                <a
+                  href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-primary magnetic"
+                >
+                  Bestil tid online
+                </a>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  data-open-dialog="contact-dialog"
+                >
+                  Skriv besked
+                </button>
+              </div>
+            </div>
+
+            <div class="hours-panel optical-surface">
+              <h3>Åbningstider og telefontider</h3>
+              <div class="hours-table" id="hours-table"></div>
+
+              <div class="hours-footer">
+                <button
+                  type="button"
+                  class="inline-button"
+                  data-open-dialog="jobs-dialog"
+                >
+                  Ledige stillinger og uopfordret ansøgning
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img
+            src="./assets/clinic/logo-black.png"
+            alt="Solrød Tandklinik"
+            class="footer-logo"
+            width="118"
+            height="40"
+          />
+          <p class="text-muted">Solrød Center 120, 1. sal, 2680 Solrød Strand</p>
+        </div>
+
+        <div class="footer-links">
+          <a href="https://www.facebook.com/solroedtandklinik" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href="https://www.instagram.com/solrod_tandklinik/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <button type="button" class="footer-link-btn" data-open-dialog="jobs-dialog">Ledige stillinger</button>
+          <button type="button" class="footer-link-btn" data-open-dialog="privacy-dialog">Privatliv og cookies</button>
+        </div>
+
+        <p class="footer-copy text-muted">Copyright 2026 © Soltand.dk</p>
+      </div>
+    </footer>
+
+    <!-- NATIVE TOP-LAYER MODAL DIALOGS -->
+
+    <!-- 1. Mobile Navigation Drawer -->
+    <dialog id="mobile-nav-dialog" class="modal-dialog modal-drawer" closedby="any" aria-labelledby="mobile-nav-title">
+      <div class="dialog-head">
+        <h1 id="mobile-nav-title" class="dialog-title">Navigation</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk menu">✕</button>
+      </div>
+      <nav class="mobile-nav-links" aria-label="Mobilnavigation">
+        <a href="#behandlinger" data-mobile-link>Behandlinger</a>
+        <a href="#priser" data-mobile-link>Priser</a>
+        <a href="#klinikken" data-mobile-link>Om os</a>
+        <a href="#personale" data-mobile-link>Personale</a>
+        <a href="#anmeldelser" data-mobile-link>Anmeldelser</a>
+        <a href="#kontakt" data-mobile-link>Kontakt</a>
+      </nav>
+      <div class="mobile-nav-actions">
+        <a
+          href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary"
+        >
+          Online booking
+        </a>
+        <a href="tel:+4556141088" class="btn-secondary tabular-nums">Ring 56 14 10 88</a>
+      </div>
+    </dialog>
+
+    <!-- 2. Acute Pain / Tooth Injury Dialog -->
+    <dialog id="acute-dialog" class="modal-dialog" closedby="any" aria-labelledby="acute-title">
+      <div class="dialog-head">
+        <h1 id="acute-title" class="dialog-title">Akutte tandsmerter eller tandskade</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk vindue">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p>
+          Skulle uheldet være ude, eller oplever du pludselige tandsmerter, skal du med det samme ringe til os inden for vores telefontid eller skrive en mail til os. Vi kontakter dig hurtigst muligt og finder en tid.
+        </p>
+        <div class="dialog-callout">
+          <p><strong>Telefon:</strong> <a href="tel:+4556141088" class="tabular-nums">56 14 10 88</a></p>
+          <p><strong>E-mail:</strong> <a href="mailto:kontakt@soltand.dk">kontakt@soltand.dk</a></p>
+          <p><strong>Akut smertebehandling (akut opluk):</strong> <span class="tabular-nums">Fra 850,00 kr.</span></p>
+        </div>
+        <div class="dialog-actions">
+          <a href="tel:+4556141088" class="btn-primary" autofocus>Ring nu på 56 14 10 88</a>
+          <button type="button" class="btn-secondary" data-switch-dialog="contact-dialog">Skriv til klinikken</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 3. Estimate Calculator Dialog -->
+    <dialog id="estimate-dialog" class="modal-dialog" closedby="any" aria-labelledby="estimate-title">
+      <div class="dialog-head">
+        <h1 id="estimate-title" class="dialog-title">Dit uforpligtende prisoverslag</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk overslag">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div id="estimate-items"></div>
+        <div class="estimate-summary" id="estimate-summary">
+          <span>Vejledende total</span>
+          <strong class="tabular-nums" id="estimate-total">0,00 kr.</strong>
+        </div>
+        <p class="text-muted dialog-note">
+          Bemærk at priser på ikke-faste ydelser er "fra-priser". Du får altid gennemgået en konkret og gennemsigtig behandlingsplan, inden en behandling sættes i gang.
+        </p>
+        <div class="dialog-actions">
+          <a
+            href="https://patientportal.dentalsuite.dk/?Databaseid=900171"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary"
+          >
+            Book tid online
+          </a>
+          <button type="button" class="btn-secondary" id="clear-estimate-btn">Nulstil overslag</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 4. Contact Form Dialog -->
+    <dialog id="contact-dialog" class="modal-dialog" closedby="any" aria-labelledby="contact-dialog-title">
+      <div class="dialog-head">
+        <h1 id="contact-dialog-title" class="dialog-title">Skriv til Solrød Tandklinik</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk kontaktformular">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p class="text-muted">
+          Vi bestræber os på at svare på din mail allerede samme dag, vi modtager den. Send venligst ikke følsomme helbredsoplysninger eller CPR-nummer.
+        </p>
+        <form id="contact-form" class="contact-form" novalidate>
+          <div class="field">
+            <label for="cf-name">Dit navn</label>
+            <input type="text" id="cf-name" name="name" required autocomplete="name" autofocus />
+          </div>
+          <div class="field">
+            <label for="cf-email">Din e-mail</label>
+            <input type="email" id="cf-email" name="email" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="cf-subject">Emne</label>
+            <input type="text" id="cf-subject" name="subject" placeholder="Fx tidsbestilling, spørgsmål om behandling" />
+          </div>
+          <div class="field">
+            <label for="cf-message">Din besked</label>
+            <textarea id="cf-message" name="message" rows="4" required></textarea>
+          </div>
+          <p class="form-feedback" id="contact-feedback" role="status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button type="submit" class="btn-primary">Send besked</button>
+            <button type="button" class="btn-secondary" data-close-dialog>Annuller</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- 5. Jobs / Unsolicited Application Dialog -->
+    <dialog id="jobs-dialog" class="modal-dialog" closedby="any" aria-labelledby="jobs-title">
+      <div class="dialog-head">
+        <h1 id="jobs-title" class="dialog-title">Ledige stillinger</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk vindue">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p><strong>P.t. ingen ledige stillinger</strong></p>
+        <p>
+          Vi søger ingen nye medarbejdere i øjeblikket, men vi er altid interesserede i at høre fra dygtige og engagerede kandidater. Du er derfor velkommen til at sende en uopfordret ansøgning, så vi kan have dig i tankerne til fremtidige stillinger.
+        </p>
+        <div class="dialog-callout">
+          <p>Send din uopfordrede ansøgning og dit CV med foto til:</p>
+          <p><a href="mailto:job@soltand.dk" class="contact-big-link">job@soltand.dk</a></p>
+        </div>
+        <div class="dialog-actions">
+          <a href="mailto:job@soltand.dk?subject=Uopfordret%20ans%C3%B8gning%20-%20Solr%C3%B8d%20Tandklinik" class="btn-primary" autofocus>
+            Send ansøgning på mail
+          </a>
+          <button type="button" class="btn-secondary" data-close-dialog>Luk</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 6. Privacy & Cookies Dialog -->
+    <dialog id="privacy-dialog" class="modal-dialog" closedby="any" aria-labelledby="privacy-title">
+      <div class="dialog-head">
+        <h1 id="privacy-title" class="dialog-title">Privatliv og cookies</h1>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Luk vindue">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p>
+          Solrød Tandklinik behandler dine personoplysninger fortroligt og i overensstemmelse med gældende databeskyttelseslovgivning.
+        </p>
+        <p>
+          Online tidsbestilling foregår direkte via DentalSuites krypterede patientportal. Ved spørgsmål om databehandling eller rettigheder kan du altid kontakte os på <a href="mailto:kontakt@soltand.dk">kontakt@soltand.dk</a>.
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="btn-primary" data-close-dialog autofocus>Forstået</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
