@@ -1,19 +1,250 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DENTITION_TEETH } from '../data/dentitionManifest';
 
-interface SmileToothMesh {
+interface LoadedToothItem {
+  fdi: number;
   mesh: THREE.Mesh;
   material: THREE.MeshPhysicalMaterial;
-  scanWire?: THREE.Mesh;
-  scanWireMat?: THREE.MeshBasicMaterial;
+  uniforms: {
+    uScanHighlight: { value: number };
+  };
   centerX: number;
   hoverAmount: number;
 }
 
 /**
- * Loads and renders the high-resolution anatomical human dentition & smile (`human-smile.glb`),
- * with natural glossy enamel, soft porcelain-blush gingiva that fades seamlessly at outer edges,
- * a subtle travelling optical scan beam, and understated damped cursor interaction.
+ * Mirrors a BufferGeometry across X while preserving outward triangle winding and normals.
+ */
+function mirrorGeometryX(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const geom = source.clone();
+  for (const attrName of ['position', 'normal', 'tangent'] as const) {
+    const attr = geom.attributes[attrName];
+    if (!attr) continue;
+    for (let i = 0; i < attr.count; i++) {
+      attr.setX(i, -attr.getX(i));
+    }
+    if (attrName === 'tangent') {
+      for (let i = 0; i < attr.count; i++) {
+        attr.setW(i, -attr.getW(i));
+      }
+    }
+    attr.needsUpdate = true;
+  }
+
+  const index = geom.index;
+  if (index) {
+    const arr = index.array as Uint16Array | Uint32Array;
+    for (let i = 0; i < arr.length; i += 3) {
+      const tmp = arr[i + 1];
+      arr[i + 1] = arr[i + 2];
+      arr[i + 2] = tmp;
+    }
+    index.needsUpdate = true;
+  }
+
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  return geom;
+}
+
+/**
+ * Builds a smooth, anatomical translucent gingiva (gum) envelope tightly fitted around
+ * the actual placed tooth root & cervical coordinates of the upper or lower jaw,
+ * letting the real anatomical roots show softly through the semi-transparent gum tissue.
+ */
+function createTranslucentGingivaGeometry(
+  orderedTeeth: { pos: THREE.Vector3; box: THREE.Box3; fdi: number }[],
+  isUpper: boolean,
+): THREE.BufferGeometry {
+  // Build control points along the real tooth arch from right 2nd molar to left 2nd molar
+  const rawPts = orderedTeeth.map((t) => {
+    const c = t.box.getCenter(new THREE.Vector3());
+    // Cervical margin sits roughly ~42% from crown tip toward root apex
+    const h = t.box.max.y - t.box.min.y;
+    const neckY = isUpper ? t.box.min.y + h * 0.40 : t.box.max.y - h * 0.40;
+    const apexY = isUpper ? t.box.max.y + 0.14 : t.box.min.y - 0.14;
+    return {
+      pt: new THREE.Vector3(c.x, neckY, c.z),
+      neckY,
+      apexY,
+      depth: Math.max(0.75, (t.box.max.z - t.box.min.z) * 0.56),
+    };
+  });
+
+  // Slightly extend past the 2nd molars for clean rounded posterior gum closure
+  const firstDir = rawPts[0].pt.clone().sub(rawPts[1].pt).normalize().multiplyScalar(0.45);
+  const lastDir = rawPts[rawPts.length - 1].pt
+    .clone()
+    .sub(rawPts[rawPts.length - 2].pt)
+    .normalize()
+    .multiplyScalar(0.45);
+
+  const curvePts = [
+    rawPts[0].pt.clone().add(firstDir),
+    ...rawPts.map((r) => r.pt),
+    rawPts[rawPts.length - 1].pt.clone().add(lastDir),
+  ];
+
+  const archCurve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal', 0.5);
+
+  // Sample average root apex height cleanly across the jaw
+  const avgApexY = isUpper
+    ? Math.max(...rawPts.map((r) => r.apexY)) - 0.08
+    : Math.min(...rawPts.map((r) => r.apexY)) + 0.08;
+
+  const uSteps = 120;
+  const vSteps = 28;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+
+  for (let iu = 0; iu <= uSteps; iu++) {
+    const u = iu / uSteps;
+    const pt = archCurve.getPointAt(u);
+    const tangent = archCurve.getTangentAt(u).setY(0).normalize();
+    // Outward normal pointing toward lips/cheeks
+    const outward = new THREE.Vector3().crossVectors(up, tangent).normalize();
+    // Ensure outward points away from center (0, y, -0.8)
+    const radialCheck = new THREE.Vector3(pt.x, 0, pt.z + 0.9);
+    if (outward.dot(radialCheck) < 0) outward.negate();
+
+    // Find distance to nearest tooth center for subtle natural interdental papilla scalloping
+    let minD = 99;
+    let nearestNeck = pt.y;
+    for (const r of rawPts) {
+      const d = Math.hypot(pt.x - r.pt.x, pt.z - r.pt.z);
+      if (d < minD) {
+        minD = d;
+        nearestNeck = r.neckY;
+      }
+    }
+    const papilla = Math.min(0.14, minD * 0.34);
+
+    // Taper smoothly at the very back ends of the jaw
+    const endTaper = Math.min(1, Math.min(u, 1 - u) / 0.06);
+    const smoothEnd = endTaper * endTaper * (3 - 2 * endTaper);
+
+    // Buccal/lingual thickness slightly wider posteriorly around molars
+    const postFactor = 1.0 + 0.24 * Math.abs(u - 0.5) * 2;
+    const halfThick = 0.52 * postFactor * (0.35 + 0.65 * smoothEnd);
+
+    const marginY = isUpper
+      ? nearestNeck - papilla * 0.85 * smoothEnd
+      : nearestNeck + papilla * 0.85 * smoothEnd;
+
+    const topY = isUpper
+      ? avgApexY - (1 - smoothEnd) * 0.28
+      : avgApexY + (1 - smoothEnd) * 0.28;
+
+    const midY = (marginY + topY) * 0.5;
+    const halfH = Math.abs(topY - marginY) * 0.5;
+
+    for (let iv = 0; iv <= vSteps; iv++) {
+      const phi = (iv / vSteps) * Math.PI * 2;
+      const cPhi = Math.cos(phi); // +1 buccal/labial, -1 lingual/palatal
+      const sPhi = Math.sin(phi); // vertical around cross-section
+
+      // Slight squaring at apical border for clean anatomical medical-model silhouette
+      const sqY = Math.sign(sPhi) * Math.pow(Math.abs(sPhi), 0.78);
+      const sqZ = Math.sign(cPhi) * Math.pow(Math.abs(cPhi), 0.88);
+
+      // Gentle alveolar contour narrowing slightly toward tooth neck
+      const crownSide = isUpper ? sqY < 0 : sqY > 0;
+      const neckPinch = crownSide ? 1 - 0.24 * Math.abs(sqY) : 1.04;
+
+      const offsetOut = sqZ * halfThick * neckPinch;
+      const px = pt.x + outward.x * offsetOut;
+      const py = midY + sqY * halfH;
+      const pz = pt.z + outward.z * offsetOut;
+
+      positions.push(px, py, pz);
+    }
+  }
+
+  for (let iu = 0; iu < uSteps; iu++) {
+    for (let iv = 0; iv < vSteps; iv++) {
+      const a = iu * (vSteps + 1) + iv;
+      const b = a + vSteps + 1;
+      const c = b + 1;
+      const d = a + 1;
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Creates the custom University of Dundee enamel + cementum root material:
+ * Uses the embedded Tissue Parameter Atlas (R = enamel mask, G = roughness, A = baked AO)
+ * to render realistic, clean white human tooth crowns and natural ivory roots,
+ * with subtle optical cyan scan highlight under the moving laser line or cursor.
+ */
+function createDentalTissueMaterial(
+  baseMat: THREE.MeshStandardMaterial,
+): { material: THREE.MeshPhysicalMaterial; uniforms: { uScanHighlight: { value: number } } } {
+  const uniforms = {
+    uScanHighlight: { value: 0 },
+  };
+
+  const paramMap = baseMat.roughnessMap ?? baseMat.metalnessMap ?? null;
+  const normalMap = baseMat.normalMap ?? null;
+
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.0,
+    ior: 1.58,
+    clearcoat: 0.82,
+    clearcoatRoughness: 0.14,
+    normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: paramMap,
+  });
+
+  if (paramMap) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uScanHighlight = uniforms.uScanHighlight;
+      shader.uniforms.uParamAtlas = { value: paramMap };
+
+      shader.fragmentShader =
+        'uniform float uScanHighlight;\nuniform sampler2D uParamAtlas;\n' +
+        shader.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+             vec4 tissue = texture2D(uParamAtlas, vRoughnessMapUv);
+             float enamelMask = smoothstep(0.32, 0.68, tissue.r);
+             float ao = mix(0.76, 1.0, tissue.a);
+             vec3 crownColor = vec3(0.975, 0.975, 0.968);
+             vec3 rootColor  = vec3(0.865, 0.775, 0.690);
+             vec3 baseTissue = mix(rootColor, crownColor, enamelMask) * ao;
+             vec3 scanTint = vec3(0.72, 0.93, 1.0);
+             diffuseColor.rgb = mix(baseTissue, scanTint, uScanHighlight * 0.28 * enamelMask);`,
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `float roughnessFactor = roughness;
+             vec4 tRough = texture2D(uParamAtlas, vRoughnessMapUv);
+             float eMask = smoothstep(0.32, 0.68, tRough.r);
+             roughnessFactor = mix(0.62, 0.14, eMask);`,
+          );
+    };
+  }
+
+  return { material: mat, uniforms };
+}
+
+/**
+ * Initializes the Interactive 3D Human Dentition Hero Stage using the University of Dundee
+ * School of Dentistry 28-tooth permanent dentition (CC BY 4.0) with natural Class I occlusion,
+ * translucent gingiva showing the anatomical roots, and understated cursor response.
  */
 export function initDentalArch3D(container: HTMLElement): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,189 +265,192 @@ export function initDentalArch3D(container: HTMLElement): void {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.07;
+  renderer.toneMappingExposure = 1.08;
   container.appendChild(renderer.domElement);
 
-  // Soft studio portrait & clinical lighting so enamel highlights look natural and lifelike
+  // Balanced clinical studio lighting
   scene.add(new THREE.AmbientLight(0xf6f9fd, 1.55));
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.15);
-  keyLight.position.set(3.8, 4.8, 8.8);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.25);
+  keyLight.position.set(4.5, 5.0, 9.0);
   scene.add(keyLight);
 
-  const softFrontFill = new THREE.DirectionalLight(0xeef6ff, 1.05);
-  softFrontFill.position.set(-4.8, -1.8, 6.5);
-  scene.add(softFrontFill);
+  const softFill = new THREE.DirectionalLight(0xeef6ff, 1.15);
+  softFill.position.set(-5.5, -2.0, 6.5);
+  scene.add(softFill);
 
-  const cyanRimLeft = new THREE.DirectionalLight(0x38bdf8, 1.15);
-  cyanRimLeft.position.set(-5.5, 3.2, -4.5);
-  scene.add(cyanRimLeft);
+  const cyanRim = new THREE.DirectionalLight(0x38bdf8, 1.05);
+  cyanRim.position.set(-5.0, 3.5, -5.0);
+  scene.add(cyanRim);
 
-  const cyanRimRight = new THREE.DirectionalLight(0x0ea5e9, 0.95);
-  cyanRimRight.position.set(6.0, -2.0, -3.5);
-  scene.add(cyanRimRight);
+  const rightBack = new THREE.DirectionalLight(0xffffff, 0.85);
+  rightBack.position.set(6.0, -1.5, -4.0);
+  scene.add(rightBack);
 
-  const smileRig = new THREE.Group();
-  scene.add(smileRig);
+  const dentitionRig = new THREE.Group();
+  scene.add(dentitionRig);
 
-  const smilePivot = new THREE.Group();
-  smileRig.add(smilePivot);
+  const archPivot = new THREE.Group();
+  dentitionRig.add(archPivot);
 
-  // Delicate outer optical calibration ring & subtle vertical scan line
-  const calibRing = new THREE.Mesh(
-    new THREE.RingGeometry(2.18, 2.195, 112),
-    new THREE.MeshBasicMaterial({
-      color: 0x0284c7,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.13,
-    }),
-  );
-  calibRing.rotation.x = Math.PI * 0.5;
-  calibRing.position.set(0, -0.05, -0.1);
-  smileRig.add(calibRing);
-
+  // Subtle vertical optical scan line sweeping across the dentition
   const scanFramePts = [
-    new THREE.Vector3(0, -1.35, -1.6),
-    new THREE.Vector3(0, 1.35, -1.6),
-    new THREE.Vector3(0, 1.35, 1.65),
-    new THREE.Vector3(0, -1.35, 1.65),
-    new THREE.Vector3(0, -1.35, -1.6),
+    new THREE.Vector3(0, -1.35, -1.7),
+    new THREE.Vector3(0, 1.35, -1.7),
+    new THREE.Vector3(0, 1.35, 1.7),
+    new THREE.Vector3(0, -1.35, 1.7),
+    new THREE.Vector3(0, -1.35, -1.7),
   ];
   const scanLine = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(scanFramePts),
     new THREE.LineBasicMaterial({
       color: 0x0ea5e9,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.2,
     }),
   );
-  smileRig.add(scanLine);
+  dentitionRig.add(scanLine);
 
-  const scanSheet = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.25, 2.7),
-    new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.028,
-      depthWrite: false,
-    }),
-  );
-  scanSheet.rotation.y = Math.PI * 0.5;
-  scanLine.add(scanSheet);
-
-  const teethItems: SmileToothMesh[] = [];
+  const teethItems: LoadedToothItem[] = [];
   const raycastTargets: THREE.Mesh[] = [];
   let modelReady = false;
 
   const loader = new GLTFLoader();
   loader.load(
-    './assets/models/human-smile.glb',
+    './assets/models/dundee-dentition.glb',
     (gltf) => {
-      const root = gltf.scene;
-      const toothMeshes: THREE.Mesh[] = [];
-
-      root.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh)) return;
-        const nm = obj.name || '';
-        const isUpper = nm.startsWith('upper-');
-        const isGum = nm.includes('gum');
-
-        // Subtle, natural relaxed smile freeway space (~1.1mm separation between upper & lower)
-        obj.position.y += isUpper ? 0.020 : -0.020;
-
-        if (isGum) {
-          // Soft Nordic pearl-blush porcelain gingiva with seamless edge fade
-          const gumMat = new THREE.MeshPhysicalMaterial({
-            color: 0xead5dc,
-            roughness: 0.36,
-            metalness: 0.01,
-            clearcoat: 0.42,
-            clearcoatRoughness: 0.24,
-            transparent: true,
-            depthWrite: true,
-          });
-
-          gumMat.onBeforeCompile = (shader) => {
-            shader.vertexShader =
-              'varying vec3 vRawPos;\n' +
-              shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\nvRawPos = position;',
-              );
-            shader.fragmentShader =
-              'varying vec3 vRawPos;\n' +
-              shader.fragmentShader.replace(
-                '#include <dithering_fragment>',
-                `#include <dithering_fragment>
-                 float topFade = 1.0 - smoothstep(-0.15, 0.042, vRawPos.y);
-                 float botFade = smoothstep(-1.055, -0.85, vRawPos.y);
-                 float backFade = smoothstep(-0.34, -0.04, vRawPos.z);
-                 gl_FragColor.a *= topFade * botFade * backFade;`,
-              );
-          };
-          obj.material = gumMat;
-          obj.renderOrder = 1;
-        } else {
-          toothMeshes.push(obj);
+      const sourceMeshes = new Map<number, THREE.Mesh>();
+      gltf.scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          const match = /^FDI_(\d+)$/.exec(obj.name);
+          if (match) {
+            sourceMeshes.set(Number(match[1]), obj);
+          }
         }
       });
 
-      // Compute centered bounds before attaching subtle scan wireframes
-      const box = new THREE.Box3().setFromObject(root);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      root.position.sub(center);
+      const mirrorMat4 = new THREE.Matrix4().makeScale(-1, 1, 1);
+      const mirroredCache = new Map<number, THREE.BufferGeometry>();
 
-      const normScale = 3.35 / Math.max(size.x, size.y, size.z, 0.001);
-      smilePivot.scale.setScalar(normScale);
-      smilePivot.add(root);
-      smilePivot.updateMatrixWorld(true);
+      // Prepare slightly scaled molar fallback for FDI 26/16 using FDI_27
+      const src27 = sourceMeshes.get(27);
+      let geom26: THREE.BufferGeometry | null = null;
+      if (src27) {
+        geom26 = src27.geometry.clone();
+        geom26.computeBoundingBox();
+        const b27 = geom26.boundingBox!;
+        const c27 = b27.getCenter(new THREE.Vector3());
+        geom26.translate(-c27.x, -c27.y, -c27.z);
+        geom26.scale(1.12, 1.06, 1.08);
+        geom26.computeBoundingBox();
+      }
 
-      // Style all 28 real anatomical human teeth with lifelike glossy enamel + subtle cursor/laser scan sheen
-      for (const mesh of toothMeshes) {
-        mesh.geometry.computeBoundingBox();
-        const tBox = mesh.geometry.boundingBox!;
-        const localCenter = tBox.getCenter(new THREE.Vector3());
-        const worldCenter = localCenter.clone().applyMatrix4(mesh.matrixWorld);
+      const rawAssembly = new THREE.Group();
+      const placedByFdi = new Map<number, { pos: THREE.Vector3; box: THREE.Box3; fdi: number }>();
 
-        const enamelMat = new THREE.MeshPhysicalMaterial({
-          color: 0xfdfcfb,
-          roughness: 0.13,
-          metalness: 0.01,
-          ior: 1.56,
-          clearcoat: 0.94,
-          clearcoatRoughness: 0.09,
-          emissive: new THREE.Color(0x0ea5e9),
-          emissiveIntensity: 0.012,
-          polygonOffset: true,
-          polygonOffsetFactor: 1,
-          polygonOffsetUnits: 1,
-        });
-        mesh.material = enamelMat;
+      for (const entry of DENTITION_TEETH) {
+        const srcMesh =
+          entry.source === 26 ? src27 : sourceMeshes.get(entry.source);
+        if (!srcMesh) continue;
 
-        // Ultra-delicate optical scan wireframe (nearly invisible at rest, illuminates gently under scan beam / cursor)
-        const wireMat = new THREE.MeshBasicMaterial({
-          color: 0x0284c7,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.0,
-          depthWrite: false,
-        });
-        const wireMesh = new THREE.Mesh(mesh.geometry, wireMat);
-        mesh.add(wireMesh);
+        const baseGeom =
+          entry.source === 26 && geom26 ? geom26 : srcMesh.geometry;
 
+        const m = new THREE.Matrix4().fromArray(entry.matrix);
+        // Bring upper & lower arches into tight, natural, closed Class I human occlusion (matching reference!)
+        const isUpper = entry.fdi < 30;
+        m.elements[13] += isUpper ? -0.06 : 0.06;
+
+        let geomToUse = baseGeom;
+        if (m.determinant() < 0) {
+          const cacheKey = entry.source;
+          if (!mirroredCache.has(cacheKey)) {
+            mirroredCache.set(cacheKey, mirrorGeometryX(baseGeom));
+          }
+          geomToUse = mirroredCache.get(cacheKey)!;
+          m.multiply(mirrorMat4);
+        }
+
+        const { material, uniforms } = createDentalTissueMaterial(
+          srcMesh.material as THREE.MeshStandardMaterial,
+        );
+
+        const mesh = new THREE.Mesh(geomToUse, material);
+        mesh.name = `FDI_${entry.fdi}`;
+        mesh.applyMatrix4(m);
+        mesh.updateMatrixWorld(true);
         mesh.userData.toothIdx = teethItems.length;
+
+        const worldBox = new THREE.Box3().setFromObject(mesh);
+        const worldPos = worldBox.getCenter(new THREE.Vector3());
+        placedByFdi.set(entry.fdi, { pos: worldPos, box: worldBox, fdi: entry.fdi });
+
+        rawAssembly.add(mesh);
         raycastTargets.push(mesh);
         teethItems.push({
+          fdi: entry.fdi,
           mesh,
-          material: enamelMat,
-          scanWire: wireMesh,
-          scanWireMat: wireMat,
-          centerX: worldCenter.x - smileRig.position.x,
+          material,
+          uniforms,
+          centerX: worldPos.x,
           hoverAmount: 0,
         });
+      }
+
+      // Build anatomically fitted translucent upper & lower gingiva envelopes over the roots
+      const upperOrder = [17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27]
+        .map((fdi) => placedByFdi.get(fdi))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+      const lowerOrder = [47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37]
+        .map((fdi) => placedByFdi.get(fdi))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+      const createGumMaterial = () =>
+        new THREE.MeshPhysicalMaterial({
+          color: 0xd999a3,
+          roughness: 0.34,
+          metalness: 0.0,
+          clearcoat: 0.52,
+          clearcoatRoughness: 0.24,
+          transparent: true,
+          opacity: 0.46,
+          depthWrite: false,
+          side: THREE.FrontSide,
+        });
+
+      if (upperOrder.length >= 4) {
+        const upperGum = new THREE.Mesh(
+          createTranslucentGingivaGeometry(upperOrder, true),
+          createGumMaterial(),
+        );
+        upperGum.renderOrder = 2;
+        rawAssembly.add(upperGum);
+      }
+
+      if (lowerOrder.length >= 4) {
+        const lowerGum = new THREE.Mesh(
+          createTranslucentGingivaGeometry(lowerOrder, false),
+          createGumMaterial(),
+        );
+        lowerGum.renderOrder = 2;
+        rawAssembly.add(lowerGum);
+      }
+
+      // Center & normalize assembly cleanly into hero viewport scale
+      const totalBox = new THREE.Box3().setFromObject(rawAssembly);
+      const center = totalBox.getCenter(new THREE.Vector3());
+      const size = totalBox.getSize(new THREE.Vector3());
+      rawAssembly.position.sub(center);
+
+      const normScale = 3.55 / Math.max(size.x, size.y, size.z, 0.001);
+      archPivot.scale.setScalar(normScale);
+      archPivot.add(rawAssembly);
+      archPivot.updateMatrixWorld(true);
+
+      // Update normalized centerX for laser scan beam sync
+      for (const item of teethItems) {
+        item.centerX = (item.centerX - center.x) * normScale;
       }
 
       modelReady = true;
@@ -224,11 +458,11 @@ export function initDentalArch3D(container: HTMLElement): void {
     },
     undefined,
     () => {
-      // Fail silently if asset cannot be fetched
+      // Fail gracefully if GLB unavailable
     },
   );
 
-  // Understated pointer interaction
+  // Understated pointer interaction (preserving the smooth animation the user liked)
   const pointerNDC = new THREE.Vector2(99, 99);
   const smoothCursor = { x: 0, y: 0, tx: 0, ty: 0 };
   const raycaster = new THREE.Raycaster();
@@ -271,20 +505,20 @@ export function initDentalArch3D(container: HTMLElement): void {
     camera.aspect = width / height;
 
     if (width >= 1100) {
-      smileRig.position.set(1.16, -0.02, 0);
-      smileRig.scale.setScalar(0.86);
-      camera.position.set(0, 0.16, 7.05);
-      camera.lookAt(0.05, -0.02, 0);
+      dentitionRig.position.set(1.16, -0.02, 0);
+      dentitionRig.scale.setScalar(0.85);
+      camera.position.set(0, 0.08, 7.8);
+      camera.lookAt(0.05, 0, 0);
     } else if (width >= 680) {
-      smileRig.position.set(0.72, -0.25, -0.2);
-      smileRig.scale.setScalar(0.78);
-      camera.position.set(0, 0.2, 7.3);
-      camera.lookAt(0, -0.05, 0);
+      dentitionRig.position.set(0.68, -0.22, -0.2);
+      dentitionRig.scale.setScalar(0.75);
+      camera.position.set(0, 0.12, 8.0);
+      camera.lookAt(0, -0.04, 0);
     } else {
-      smileRig.position.set(0, -1.08, -0.2);
-      smileRig.scale.setScalar(0.62);
-      camera.position.set(0, 0.2, 7.7);
-      camera.lookAt(0, -0.18, 0);
+      dentitionRig.position.set(0, -1.16, -0.2);
+      dentitionRig.scale.setScalar(0.60);
+      camera.position.set(0, 0.12, 8.3);
+      camera.lookAt(0, -0.15, 0);
     }
 
     camera.updateProjectionMatrix();
@@ -300,17 +534,16 @@ export function initDentalArch3D(container: HTMLElement): void {
     smoothCursor.x += (smoothCursor.tx - smoothCursor.x) * 0.04;
     smoothCursor.y += (smoothCursor.ty - smoothCursor.y) * 0.04;
 
-    const breathYaw = reducedMotion ? 0 : Math.sin(t * 0.26) * 0.045;
+    const breathYaw = reducedMotion ? 0 : Math.sin(t * 0.26) * 0.05;
     const breathPitch = reducedMotion ? 0 : Math.cos(t * 0.2) * 0.02;
 
-    // Natural 3/4 portrait smile angle
-    smileRig.rotation.y = -0.22 + breathYaw + smoothCursor.x * 0.14;
-    smileRig.rotation.x = 0.05 + breathPitch - smoothCursor.y * 0.08;
-    smileRig.rotation.z = -0.01 + smoothCursor.x * 0.012;
+    // Classic 3/4 dental presentation angle matching the reference (shows front incisors + side occlusion)
+    dentitionRig.rotation.y = -0.44 + breathYaw + smoothCursor.x * 0.16;
+    dentitionRig.rotation.x = 0.04 + breathPitch - smoothCursor.y * 0.08;
+    dentitionRig.rotation.z = -0.01 + smoothCursor.x * 0.012;
 
-    const scanX = reducedMotion ? 0.55 : Math.sin(t * 0.44) * 1.65;
+    const scanX = reducedMotion ? 0.6 : Math.sin(t * 0.44) * 1.75;
     scanLine.position.x = scanX;
-    calibRing.rotation.z = t * 0.05;
 
     if (modelReady && pointerNDC.x < 10) {
       raycaster.setFromCamera(pointerNDC, camera);
@@ -324,14 +557,8 @@ export function initDentalArch3D(container: HTMLElement): void {
       const item = teethItems[i];
       const targetH = i === hoveredIdx ? 1 : 0;
       item.hoverAmount += (targetH - item.hoverAmount) * 0.12;
-
-      const laserProx = Math.max(0, 1 - Math.abs(item.centerX - scanX) / 0.34);
-
-      if (item.scanWireMat) {
-        // At rest teeth look purely natural and glossy; scan mesh appears softly only along the laser beam or hovered tooth
-        item.scanWireMat.opacity = laserProx * 0.14 + item.hoverAmount * 0.24;
-      }
-      item.material.emissiveIntensity = 0.01 + laserProx * 0.06 + item.hoverAmount * 0.15;
+      const laserProx = Math.max(0, 1 - Math.abs(item.centerX - scanX) / 0.36);
+      item.uniforms.uScanHighlight.value = Math.min(1, laserProx * 0.55 + item.hoverAmount * 0.9);
     }
 
     renderer.render(scene, camera);
