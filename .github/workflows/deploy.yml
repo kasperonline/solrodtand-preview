@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Deploy dist to gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd dist
           git init -b gh-pages
