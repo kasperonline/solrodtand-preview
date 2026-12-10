@@ -1539,6 +1539,14 @@ a {
   background: var(--bg-surface-solid);
 }
 
+.section-reviews .optical-surface::before {
+  display: none;
+}
+
+.section-reviews .optical-surface:hover {
+  border-color: var(--border-hairline);
+}
+
 .review-card.is-featured {
   grid-column: span 2;
   background: linear-gradient(145deg, #ffffff 0%, #f1f7fc 100%);
