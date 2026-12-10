@@ -717,6 +717,28 @@ document.addEventListener('DOMContentLoaded', () => {
     initOpticalCanvas(opticalCanvas);
   }
 
+  const heroVideo = document.getElementById('hero-clinic-video') as HTMLVideoElement | null;
+  if (heroVideo) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      heroVideo.pause();
+    } else if ('IntersectionObserver' in window) {
+      const videoObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          if (entry.isIntersecting) {
+            void heroVideo.play().catch(() => {});
+          } else {
+            heroVideo.pause();
+          }
+        },
+        { threshold: 0.05 },
+      );
+      videoObserver.observe(heroVideo);
+    }
+  }
+
   initCursorEngine();
   initDialogs();
   initOpeningHoursAndStatus();

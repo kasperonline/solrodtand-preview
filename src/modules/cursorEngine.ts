@@ -45,26 +45,39 @@ export function initCursorEngine(): void {
     { passive: true },
   );
 
-  // 2. Hero porcelain prism gentle parallax
+  // 2. Hero porcelain prism & asymmetric video gentle multi-plane parallax
   const hero = document.getElementById('top');
   const heroBg = document.querySelector<HTMLElement>('.hero-bg-image');
-  if (hero && heroBg) {
+  const heroVideoLayer = document.getElementById('hero-video-layer');
+  if (hero && (heroBg || heroVideoLayer)) {
     hero.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
         const r = hero.getBoundingClientRect();
         const nx = (e.clientX - r.left) / r.width - 0.5;
         const ny = (e.clientY - r.top) / r.height - 0.5;
-        heroBg.style.setProperty('--px', `${(-nx * 16).toFixed(2)}px`);
-        heroBg.style.setProperty('--py', `${(-ny * 12).toFixed(2)}px`);
+        if (heroBg) {
+          heroBg.style.setProperty('--px', `${(-nx * 16).toFixed(2)}px`);
+          heroBg.style.setProperty('--py', `${(-ny * 12).toFixed(2)}px`);
+        }
+        if (heroVideoLayer) {
+          heroVideoLayer.style.setProperty('--vpx', `${(-nx * 9).toFixed(2)}px`);
+          heroVideoLayer.style.setProperty('--vpy', `${(-ny * 7).toFixed(2)}px`);
+        }
       },
       { passive: true },
     );
     hero.addEventListener(
       'pointerleave',
       () => {
-        heroBg.style.setProperty('--px', '0px');
-        heroBg.style.setProperty('--py', '0px');
+        if (heroBg) {
+          heroBg.style.setProperty('--px', '0px');
+          heroBg.style.setProperty('--py', '0px');
+        }
+        if (heroVideoLayer) {
+          heroVideoLayer.style.setProperty('--vpx', '0px');
+          heroVideoLayer.style.setProperty('--vpy', '0px');
+        }
       },
       { passive: true },
     );
