@@ -16,6 +16,7 @@ import {
 } from './data/clinicData';
 import { initOpticalCanvas } from './modules/opticalCanvas';
 import { initCursorEngine } from './modules/cursorEngine';
+import { initHeroTuner } from './modules/heroTuner';
 import { closeDialogGracefully, initDialogs, openDialogById } from './modules/dialogs';
 
 /* ==========================================================================
@@ -720,24 +721,48 @@ document.addEventListener('DOMContentLoaded', () => {
   const heroVideo = document.getElementById('hero-clinic-video') as HTMLVideoElement | null;
   if (heroVideo) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      heroVideo.pause();
-    } else if ('IntersectionObserver' in window) {
+    const desktopMedia = window.matchMedia('(min-width: 681px)');
+    let videoLoaded = false;
+    let isHeroVisible = true;
+
+    const syncHeroVideo = () => {
+      if (!desktopMedia.matches || reducedMotion) {
+        heroVideo.pause();
+        return;
+      }
+      if (!videoLoaded) {
+        const source = heroVideo.querySelector<HTMLSourceElement>('source[data-src]');
+        if (source?.dataset.src) {
+          source.src = source.dataset.src;
+          heroVideo.load();
+          videoLoaded = true;
+        }
+      }
+      if (isHeroVisible) {
+        void heroVideo.play().catch(() => {});
+      } else {
+        heroVideo.pause();
+      }
+    };
+
+    if ('IntersectionObserver' in window) {
       const videoObserver = new IntersectionObserver(
         (entries) => {
           const entry = entries[0];
           if (!entry) return;
-          if (entry.isIntersecting) {
-            void heroVideo.play().catch(() => {});
-          } else {
-            heroVideo.pause();
-          }
+          isHeroVisible = entry.isIntersecting;
+          syncHeroVideo();
         },
         { threshold: 0.05 },
       );
       videoObserver.observe(heroVideo);
     }
+
+    desktopMedia.addEventListener('change', syncHeroVideo);
+    syncHeroVideo();
   }
+
+  initHeroTuner();
 
   initCursorEngine();
   initDialogs();
