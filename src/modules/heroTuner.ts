@@ -5,7 +5,8 @@ export interface HeroTunerState {
   prismY: number; // -30 - 30 (vh shift)
   videoScale: number; // 65 - 130 (%)
   asymmetry: number; // 0 - 100 (%)
-  offsetX: number; // -12 - 12 (vw shift)
+  offsetX: number; // -12 - 12
+  offsetY: number; // -20 - 20
   videoOpacity: number; // 50 - 100 (%)
 }
 
@@ -18,7 +19,8 @@ const DEFAULTS: HeroTunerState = {
   prismY: 0,
   videoScale: 110,
   asymmetry: 75,
-  offsetX: 4,
+  offsetX: 0,
+  offsetY: 0,
   videoOpacity: 95,
 };
 
@@ -114,6 +116,7 @@ function loadState(): HeroTunerState {
       videoScale: typeof parsed.videoScale === 'number' ? parsed.videoScale : DEFAULTS.videoScale,
       asymmetry: typeof parsed.asymmetry === 'number' ? parsed.asymmetry : DEFAULTS.asymmetry,
       offsetX: typeof parsed.offsetX === 'number' ? parsed.offsetX : DEFAULTS.offsetX,
+      offsetY: typeof parsed.offsetY === 'number' ? parsed.offsetY : DEFAULTS.offsetY,
       videoOpacity: typeof parsed.videoOpacity === 'number' ? parsed.videoOpacity : DEFAULTS.videoOpacity,
     };
   } catch {
@@ -159,6 +162,7 @@ export function initHeroTuner(): void {
   const inputScale = root.querySelector<HTMLInputElement>('#tuner-video-scale');
   const inputAsym = root.querySelector<HTMLInputElement>('#tuner-video-asymmetry');
   const inputOffset = root.querySelector<HTMLInputElement>('#tuner-video-offset');
+  const inputOffsetY = root.querySelector<HTMLInputElement>('#tuner-video-offset-y');
   const inputVideoOp = root.querySelector<HTMLInputElement>('#tuner-video-opacity');
 
   const valPrismOp = root.querySelector<HTMLElement>('[data-tuner-val="prismOpacity"]');
@@ -169,6 +173,7 @@ export function initHeroTuner(): void {
   const valScale = root.querySelector<HTMLElement>('[data-tuner-val="videoScale"]');
   const valAsym = root.querySelector<HTMLElement>('[data-tuner-val="asymmetry"]');
   const valOffset = root.querySelector<HTMLElement>('[data-tuner-val="offsetX"]');
+  const valOffsetY = root.querySelector<HTMLElement>('[data-tuner-val="offsetY"]');
   const valVideoOp = root.querySelector<HTMLElement>('[data-tuner-val="videoOpacity"]');
 
   function applyState(): void {
@@ -178,7 +183,8 @@ export function initHeroTuner(): void {
     heroBg!.style.setProperty('--prism-y', `${state.prismY}vh`);
 
     videoLayer!.style.setProperty('--vscale', (state.videoScale / 100).toFixed(3));
-    videoLayer!.style.setProperty('--vshift-x', `${state.offsetX}vw`);
+    videoLayer!.style.setProperty('--vshift-x', `${state.offsetX * 12}px`);
+    videoLayer!.style.setProperty('--vshift-y', `${state.offsetY * 8}px`);
 
     const maskUri = buildAsymmetricMaskUri(state.asymmetry);
     videoLayer!.style.webkitMaskImage = maskUri;
@@ -194,6 +200,7 @@ export function initHeroTuner(): void {
     if (inputScale) inputScale.value = String(state.videoScale);
     if (inputAsym) inputAsym.value = String(state.asymmetry);
     if (inputOffset) inputOffset.value = String(state.offsetX);
+    if (inputOffsetY) inputOffsetY.value = String(state.offsetY);
     if (inputVideoOp) inputVideoOp.value = String(state.videoOpacity);
 
     if (valPrismOp) valPrismOp.textContent = `${state.prismOpacity}%`;
@@ -204,6 +211,7 @@ export function initHeroTuner(): void {
     if (valScale) valScale.textContent = `${state.videoScale}%`;
     if (valAsym) valAsym.textContent = `${state.asymmetry}%`;
     if (valOffset) valOffset.textContent = fmtSignedPct(state.offsetX);
+    if (valOffsetY) valOffsetY.textContent = fmtSignedPct(state.offsetY);
     if (valVideoOp) valVideoOp.textContent = `${state.videoOpacity}%`;
 
     if (badgePrism) badgePrism.textContent = `${state.prismOpacity}% · ${state.prismScale}%`;
@@ -262,6 +270,10 @@ export function initHeroTuner(): void {
     state.offsetX = Number(inputOffset.value);
     applyState();
   });
+  inputOffsetY?.addEventListener('input', () => {
+    state.offsetY = Number(inputOffsetY.value);
+    applyState();
+  });
   inputVideoOp?.addEventListener('input', () => {
     state.videoOpacity = Number(inputVideoOp.value);
     applyState();
@@ -278,7 +290,7 @@ export function initHeroTuner(): void {
     btn.addEventListener('click', () => {
       const summary =
         `Prisme: ${state.prismOpacity}% · Str ${state.prismScale}% · X ${fmtSignedPct(state.prismX)} · Y ${fmtSignedPct(state.prismY)} | ` +
-        `Video: Str ${state.videoScale}% · Asym ${state.asymmetry}% · X ${fmtSignedPct(state.offsetX)} · Kerne ${state.videoOpacity}%`;
+        `Video: Str ${state.videoScale}% · Asym ${state.asymmetry}% · X ${fmtSignedPct(state.offsetX)} · Y ${fmtSignedPct(state.offsetY)} · Kerne ${state.videoOpacity}%`;
       const prev = btn.textContent;
       void navigator.clipboard?.writeText(summary).then(
         () => {

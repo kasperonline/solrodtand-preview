@@ -558,14 +558,18 @@ a {
 
 .hero-video-layer {
   position: absolute;
-  top: calc(var(--header-height) + 12px);
-  right: max(-2vw, -34px);
-  bottom: 12px;
-  width: min(76vw, 1120px);
+  top: calc(50% + 22px);
+  left: calc(50% + min(225px, 16vw));
+  width: min(1040px, 72vw);
+  height: clamp(460px, calc(100svh - var(--header-height) - 24px), 740px);
   z-index: 1;
   pointer-events: none;
-  transform-origin: 60% 50%;
-  transform: translate3d(calc(var(--vpx, 0px) + var(--vshift-x, 4vw)), var(--vpy, 0px), 0)
+  transform-origin: center center;
+  transform: translate3d(
+      calc(-50% + var(--vpx, 0px) + var(--vshift-x, 0px)),
+      calc(-50% + var(--vpy, 0px) + var(--vshift-y, 0px)),
+      0
+    )
     scale(var(--vscale, 1.1));
   transition: transform 260ms var(--ease-out);
   will-change: transform;
