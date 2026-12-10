@@ -1,6 +1,5 @@
 /**
  * Precision Cursor Interaction Engine:
- * - Surface scan-spotlight coordinates (--mx, --my) on .optical-surface
  * - Controlled magnetic attraction on primary CTA buttons (.magnetic)
  * - Subtle multi-plane parallax shift on the hero porcelain prism & clinic video
  * - Delicate depth tilt on staff cards
@@ -48,18 +47,11 @@ export function initCursorEngine(): void {
     );
   }
 
-  // 3. Delegated optical surface spotlight (--mx, --my)
+  // 2. Delegated subtle depth tilt on staff cards
   document.addEventListener(
     'pointermove',
     (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      const surface = target?.closest<HTMLElement>('.optical-surface');
-      if (surface) {
-        const rect = surface.getBoundingClientRect();
-        surface.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        surface.style.setProperty('--my', `${e.clientY - rect.top}px`);
-      }
-
       const staffCard = target?.closest<HTMLElement>('.staff-card');
       if (staffCard) {
         const rect = staffCard.getBoundingClientRect();

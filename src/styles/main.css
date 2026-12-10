@@ -207,29 +207,6 @@ a {
   transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
 }
 
-.optical-surface::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(56, 189, 248, 0.13),
-    transparent 62%
-  );
-  transition: opacity 220ms var(--ease-out);
-  z-index: 0;
-}
-
-.optical-surface:hover::before {
-  opacity: 1;
-}
-
-.optical-surface:hover {
-  border-color: rgba(2, 132, 199, 0.28);
-}
-
 .optical-surface > * {
   position: relative;
   z-index: 1;
@@ -1540,14 +1517,6 @@ a {
   justify-content: space-between;
   gap: 20px;
   background: var(--bg-surface-solid);
-}
-
-.section-reviews .optical-surface::before {
-  display: none;
-}
-
-.section-reviews .optical-surface:hover {
-  border-color: var(--border-hairline);
 }
 
 .review-card.is-featured {
