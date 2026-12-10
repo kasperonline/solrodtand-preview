@@ -749,8 +749,12 @@ a {
    ========================================================================== */
 
 .subpage-main {
-  padding-top: calc(var(--header-height) - 16px);
+  padding-top: var(--header-height);
   min-height: calc(100svh - 120px);
+}
+
+.subpage-main > .section:first-child {
+  padding-top: clamp(28px, 3vw, 38px);
 }
 
 .section {
