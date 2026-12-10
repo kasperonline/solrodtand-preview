@@ -5,7 +5,9 @@ export interface HeroTunerState {
   prismY: number; // -30 - 30 (vh shift)
   videoScale: number; // 65 - 130 (%)
   asymmetry: number; // 0 - 100 (%)
-  offsetX: number; // -12 - 12
+  fadeWidth: number; // 40 - 115 (%) — how wide the un-faded mask area is
+  fadeSpeed: number; // 0 - 100 (%) — 0 = slow/gradual mist, 100 = fast/crisp drop-off
+  offsetX: number; // -15 - 15
   offsetY: number; // -20 - 20
   videoOpacity: number; // 50 - 100 (%)
 }
@@ -19,6 +21,8 @@ const DEFAULTS: HeroTunerState = {
   prismY: 0,
   videoScale: 114,
   asymmetry: 27,
+  fadeWidth: 80,
+  fadeSpeed: 50,
   offsetX: -2,
   offsetY: 0,
   videoOpacity: 95,
@@ -28,76 +32,105 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
 /**
  * Generates an alpha SVG mask data URI with 4 overlapping radial-gradient lobes.
- * Every ellipse remains strictly inside 0..1000 x 0..660 with 0% opacity at 100% radius,
- * guaranteeing zero visible rectangular edge or border line at any asymmetry value.
+ * Every ellipse remains strictly clamped inside 0..1000 x 0..660 with 0% opacity at 100% radius,
+ * guaranteeing zero visible rectangular edge or border line at any slider combination.
  */
-export function buildAsymmetricMaskUri(asymmetryPct: number): string {
-  const t = Math.max(0, Math.min(1, asymmetryPct / 100));
+export function buildAsymmetricMaskUri(
+  asymmetryPct: number,
+  fadeWidthPct = 80,
+  fadeSpeedPct = 50,
+): string {
+  const t = clamp(asymmetryPct / 100, 0, 1);
+  // fadeWidthPct: 40..115 mapped around 80 = 1.0x baseline radius
+  const wMul = lerp(0.58, 1.24, clamp((fadeWidthPct - 40) / 75, 0, 1));
+  // fadeSpeedPct: 0 = very gradual fade, 50 = baseline, 100 = crisp wide core + fast outer fade
+  const s = clamp(fadeSpeedPct / 100, 0, 1);
 
-  const aCx = lerp(520, 565, t).toFixed(1);
-  const aCy = lerp(330, 312, t).toFixed(1);
-  const aRx = lerp(355, 365, t).toFixed(1);
-  const aRy = lerp(240, 242, t).toFixed(1);
-  const aRot = lerp(0, -13, t).toFixed(1);
+  const aCx = lerp(520, 565, t);
+  const aCy = lerp(330, 312, t);
+  const aRx = clamp(lerp(355, 365, t) * wMul, 120, Math.min(aCx - 12, 988 - aCx));
+  const aRy = clamp(lerp(240, 242, t) * wMul, 90, Math.min(aCy - 12, 648 - aCy));
+  const aRot = lerp(0, -13, t);
 
-  const bCx = lerp(540, 720, t).toFixed(1);
-  const bCy = lerp(340, 422, t).toFixed(1);
-  const bRx = lerp(260, 255, t).toFixed(1);
-  const bRy = lerp(200, 192, t).toFixed(1);
-  const bRot = lerp(0, 18, t).toFixed(1);
+  const bCx = lerp(540, 720, t);
+  const bCy = lerp(340, 422, t);
+  const bRx = clamp(lerp(260, 255, t) * wMul, 90, Math.min(bCx - 12, 988 - bCx));
+  const bRy = clamp(lerp(200, 192, t) * wMul, 75, Math.min(bCy - 12, 648 - bCy));
+  const bRot = lerp(0, 18, t);
 
-  const cCx = lerp(535, 670, t).toFixed(1);
-  const cCy = lerp(310, 212, t).toFixed(1);
-  const cRx = lerp(230, 225, t).toFixed(1);
-  const cRy = lerp(165, 138, t).toFixed(1);
-  const cRot = lerp(0, -22, t).toFixed(1);
+  const cCx = lerp(535, 670, t);
+  const cCy = lerp(310, 212, t);
+  const cRx = clamp(lerp(230, 225, t) * wMul, 80, Math.min(cCx - 12, 988 - cCx));
+  const cRy = clamp(lerp(165, 138, t) * wMul, 65, Math.min(cCy - 12, 648 - cCy));
+  const cRot = lerp(0, -22, t);
 
-  const dCx = lerp(475, 295, t).toFixed(1);
-  const dCy = lerp(335, 362, t).toFixed(1);
-  const dRx = lerp(235, 275, t).toFixed(1);
-  const dRy = lerp(195, 148, t).toFixed(1);
-  const dRot = lerp(0, -17, t).toFixed(1);
-  const dOp = lerp(0.28, 0.50, t).toFixed(2);
+  const dCx = lerp(475, 295, t);
+  const dCy = lerp(335, 362, t);
+  const dRx = clamp(lerp(235, 275, t) * wMul, 85, Math.min(dCx - 12, 988 - dCx));
+  const dRy = clamp(lerp(195, 148, t) * wMul, 70, Math.min(dCy - 12, 648 - dCy));
+  const dRot = lerp(0, -17, t);
+  const dOp = lerp(0.28, 0.5, t).toFixed(2);
   const dOpMid = lerp(0.14, 0.26, t).toFixed(2);
+
+  // Stop positions shift outward as fadeSpeed increases (faster drop near outer edge)
+  const aS1 = lerp(16, 66, s).toFixed(0);
+  const aS2 = lerp(40, 81, s).toFixed(0);
+  const aS3 = lerp(66, 91, s).toFixed(0);
+  const aS4 = lerp(85, 97, s).toFixed(0);
+
+  const bS1 = lerp(22, 68, s).toFixed(0);
+  const bS2 = lerp(52, 86, s).toFixed(0);
+  const bS3 = lerp(78, 95, s).toFixed(0);
+
+  const cS1 = lerp(26, 70, s).toFixed(0);
+  const cS2 = lerp(62, 88, s).toFixed(0);
+
+  const dS1 = lerp(20, 62, s).toFixed(0);
+  const dS2 = lerp(52, 84, s).toFixed(0);
+  const dS3 = lerp(78, 94, s).toFixed(0);
 
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 660' preserveAspectRatio='none'>` +
     `<defs>` +
     `<radialGradient id='a' cx='50%' cy='50%' r='50%'>` +
     `<stop offset='0%' stop-color='%23fff' stop-opacity='1'/>` +
-    `<stop offset='38%' stop-color='%23fff' stop-opacity='0.97'/>` +
-    `<stop offset='58%' stop-color='%23fff' stop-opacity='0.74'/>` +
-    `<stop offset='76%' stop-color='%23fff' stop-opacity='0.30'/>` +
-    `<stop offset='90%' stop-color='%23fff' stop-opacity='0.05'/>` +
+    `<stop offset='${aS1}%' stop-color='%23fff' stop-opacity='0.97'/>` +
+    `<stop offset='${aS2}%' stop-color='%23fff' stop-opacity='0.74'/>` +
+    `<stop offset='${aS3}%' stop-color='%23fff' stop-opacity='0.30'/>` +
+    `<stop offset='${aS4}%' stop-color='%23fff' stop-opacity='0.05'/>` +
     `<stop offset='100%' stop-color='%23fff' stop-opacity='0'/>` +
     `</radialGradient>` +
     `<radialGradient id='b' cx='50%' cy='50%' r='50%'>` +
     `<stop offset='0%' stop-color='%23fff' stop-opacity='0.94'/>` +
-    `<stop offset='44%' stop-color='%23fff' stop-opacity='0.74'/>` +
-    `<stop offset='70%' stop-color='%23fff' stop-opacity='0.26'/>` +
-    `<stop offset='88%' stop-color='%23fff' stop-opacity='0.04'/>` +
+    `<stop offset='${bS1}%' stop-color='%23fff' stop-opacity='0.74'/>` +
+    `<stop offset='${bS2}%' stop-color='%23fff' stop-opacity='0.26'/>` +
+    `<stop offset='${bS3}%' stop-color='%23fff' stop-opacity='0.04'/>` +
     `<stop offset='100%' stop-color='%23fff' stop-opacity='0'/>` +
     `</radialGradient>` +
     `<radialGradient id='c' cx='50%' cy='50%' r='50%'>` +
     `<stop offset='0%' stop-color='%23fff' stop-opacity='0.80'/>` +
-    `<stop offset='48%' stop-color='%23fff' stop-opacity='0.44'/>` +
-    `<stop offset='78%' stop-color='%23fff' stop-opacity='0.09'/>` +
+    `<stop offset='${cS1}%' stop-color='%23fff' stop-opacity='0.44'/>` +
+    `<stop offset='${cS2}%' stop-color='%23fff' stop-opacity='0.09'/>` +
     `<stop offset='100%' stop-color='%23fff' stop-opacity='0'/>` +
     `</radialGradient>` +
     `<radialGradient id='d' cx='50%' cy='50%' r='50%'>` +
     `<stop offset='0%' stop-color='%23fff' stop-opacity='${dOp}'/>` +
-    `<stop offset='40%' stop-color='%23fff' stop-opacity='${dOpMid}'/>` +
-    `<stop offset='70%' stop-color='%23fff' stop-opacity='0.06'/>` +
-    `<stop offset='88%' stop-color='%23fff' stop-opacity='0.01'/>` +
+    `<stop offset='${dS1}%' stop-color='%23fff' stop-opacity='${dOpMid}'/>` +
+    `<stop offset='${dS2}%' stop-color='%23fff' stop-opacity='0.06'/>` +
+    `<stop offset='${dS3}%' stop-color='%23fff' stop-opacity='0.01'/>` +
     `<stop offset='100%' stop-color='%23fff' stop-opacity='0'/>` +
     `</radialGradient>` +
     `</defs>` +
-    `<ellipse cx='${aCx}' cy='${aCy}' rx='${aRx}' ry='${aRy}' transform='rotate(${aRot} ${aCx} ${aCy})' fill='url(%23a)'/>` +
-    `<ellipse cx='${bCx}' cy='${bCy}' rx='${bRx}' ry='${bRy}' transform='rotate(${bRot} ${bCx} ${bCy})' fill='url(%23b)'/>` +
-    `<ellipse cx='${cCx}' cy='${cCy}' rx='${cRx}' ry='${cRy}' transform='rotate(${cRot} ${cCx} ${cCy})' fill='url(%23c)'/>` +
-    `<ellipse cx='${dCx}' cy='${dCy}' rx='${dRx}' ry='${dRy}' transform='rotate(${dRot} ${dCx} ${dCy})' fill='url(%23d)'/>` +
+    `<ellipse cx='${aCx.toFixed(1)}' cy='${aCy.toFixed(1)}' rx='${aRx.toFixed(1)}' ry='${aRy.toFixed(1)}' transform='rotate(${aRot.toFixed(1)} ${aCx.toFixed(1)} ${aCy.toFixed(1)})' fill='url(%23a)'/>` +
+    `<ellipse cx='${bCx.toFixed(1)}' cy='${bCy.toFixed(1)}' rx='${bRx.toFixed(1)}' ry='${bRy.toFixed(1)}' transform='rotate(${bRot.toFixed(1)} ${bCx.toFixed(1)} ${bCy.toFixed(1)})' fill='url(%23b)'/>` +
+    `<ellipse cx='${cCx.toFixed(1)}' cy='${cCy.toFixed(1)}' rx='${cRx.toFixed(1)}' ry='${cRy.toFixed(1)}' transform='rotate(${cRot.toFixed(1)} ${cCx.toFixed(1)} ${cCy.toFixed(1)})' fill='url(%23c)'/>` +
+    `<ellipse cx='${dCx.toFixed(1)}' cy='${dCy.toFixed(1)}' rx='${dRx.toFixed(1)}' ry='${dRy.toFixed(1)}' transform='rotate(${dRot.toFixed(1)} ${dCx.toFixed(1)} ${dCy.toFixed(1)})' fill='url(%23d)'/>` +
     `</svg>`;
 
   return `url("data:image/svg+xml,${svg}")`;
@@ -115,6 +148,8 @@ function loadState(): HeroTunerState {
       prismY: typeof parsed.prismY === 'number' ? parsed.prismY : DEFAULTS.prismY,
       videoScale: typeof parsed.videoScale === 'number' ? parsed.videoScale : DEFAULTS.videoScale,
       asymmetry: typeof parsed.asymmetry === 'number' ? parsed.asymmetry : DEFAULTS.asymmetry,
+      fadeWidth: typeof parsed.fadeWidth === 'number' ? parsed.fadeWidth : DEFAULTS.fadeWidth,
+      fadeSpeed: typeof parsed.fadeSpeed === 'number' ? parsed.fadeSpeed : DEFAULTS.fadeSpeed,
       offsetX: typeof parsed.offsetX === 'number' ? parsed.offsetX : DEFAULTS.offsetX,
       offsetY: typeof parsed.offsetY === 'number' ? parsed.offsetY : DEFAULTS.offsetY,
       videoOpacity: typeof parsed.videoOpacity === 'number' ? parsed.videoOpacity : DEFAULTS.videoOpacity,
@@ -161,6 +196,8 @@ export function initHeroTuner(): void {
 
   const inputScale = root.querySelector<HTMLInputElement>('#tuner-video-scale');
   const inputAsym = root.querySelector<HTMLInputElement>('#tuner-video-asymmetry');
+  const inputFadeWidth = root.querySelector<HTMLInputElement>('#tuner-video-fade-width');
+  const inputFadeSpeed = root.querySelector<HTMLInputElement>('#tuner-video-fade-speed');
   const inputOffset = root.querySelector<HTMLInputElement>('#tuner-video-offset');
   const inputOffsetY = root.querySelector<HTMLInputElement>('#tuner-video-offset-y');
   const inputVideoOp = root.querySelector<HTMLInputElement>('#tuner-video-opacity');
@@ -172,6 +209,8 @@ export function initHeroTuner(): void {
 
   const valScale = root.querySelector<HTMLElement>('[data-tuner-val="videoScale"]');
   const valAsym = root.querySelector<HTMLElement>('[data-tuner-val="asymmetry"]');
+  const valFadeWidth = root.querySelector<HTMLElement>('[data-tuner-val="fadeWidth"]');
+  const valFadeSpeed = root.querySelector<HTMLElement>('[data-tuner-val="fadeSpeed"]');
   const valOffset = root.querySelector<HTMLElement>('[data-tuner-val="offsetX"]');
   const valOffsetY = root.querySelector<HTMLElement>('[data-tuner-val="offsetY"]');
   const valVideoOp = root.querySelector<HTMLElement>('[data-tuner-val="videoOpacity"]');
@@ -186,7 +225,7 @@ export function initHeroTuner(): void {
     videoLayer!.style.setProperty('--vshift-x', `${state.offsetX * 12}px`);
     videoLayer!.style.setProperty('--vshift-y', `${state.offsetY * 8}px`);
 
-    const maskUri = buildAsymmetricMaskUri(state.asymmetry);
+    const maskUri = buildAsymmetricMaskUri(state.asymmetry, state.fadeWidth, state.fadeSpeed);
     videoLayer!.style.webkitMaskImage = maskUri;
     videoLayer!.style.maskImage = maskUri;
 
@@ -199,6 +238,8 @@ export function initHeroTuner(): void {
 
     if (inputScale) inputScale.value = String(state.videoScale);
     if (inputAsym) inputAsym.value = String(state.asymmetry);
+    if (inputFadeWidth) inputFadeWidth.value = String(state.fadeWidth);
+    if (inputFadeSpeed) inputFadeSpeed.value = String(state.fadeSpeed);
     if (inputOffset) inputOffset.value = String(state.offsetX);
     if (inputOffsetY) inputOffsetY.value = String(state.offsetY);
     if (inputVideoOp) inputVideoOp.value = String(state.videoOpacity);
@@ -210,6 +251,8 @@ export function initHeroTuner(): void {
 
     if (valScale) valScale.textContent = `${state.videoScale}%`;
     if (valAsym) valAsym.textContent = `${state.asymmetry}%`;
+    if (valFadeWidth) valFadeWidth.textContent = `${state.fadeWidth}%`;
+    if (valFadeSpeed) valFadeSpeed.textContent = `${state.fadeSpeed}%`;
     if (valOffset) valOffset.textContent = fmtSignedPct(state.offsetX);
     if (valOffsetY) valOffsetY.textContent = fmtSignedPct(state.offsetY);
     if (valVideoOp) valVideoOp.textContent = `${state.videoOpacity}%`;
@@ -266,6 +309,14 @@ export function initHeroTuner(): void {
     state.asymmetry = Number(inputAsym.value);
     applyState();
   });
+  inputFadeWidth?.addEventListener('input', () => {
+    state.fadeWidth = Number(inputFadeWidth.value);
+    applyState();
+  });
+  inputFadeSpeed?.addEventListener('input', () => {
+    state.fadeSpeed = Number(inputFadeSpeed.value);
+    applyState();
+  });
   inputOffset?.addEventListener('input', () => {
     state.offsetX = Number(inputOffset.value);
     applyState();
@@ -290,7 +341,7 @@ export function initHeroTuner(): void {
     btn.addEventListener('click', () => {
       const summary =
         `Prisme: ${state.prismOpacity}% · Str ${state.prismScale}% · X ${fmtSignedPct(state.prismX)} · Y ${fmtSignedPct(state.prismY)} | ` +
-        `Video: Str ${state.videoScale}% · Asym ${state.asymmetry}% · X ${fmtSignedPct(state.offsetX)} · Y ${fmtSignedPct(state.offsetY)} · Kerne ${state.videoOpacity}%`;
+        `Video: Str ${state.videoScale}% · Asym ${state.asymmetry}% · Bredde ${state.fadeWidth}% · Fade ${state.fadeSpeed}% · X ${fmtSignedPct(state.offsetX)} · Y ${fmtSignedPct(state.offsetY)} · Kerne ${state.videoOpacity}%`;
       const prev = btn.textContent;
       void navigator.clipboard?.writeText(summary).then(
         () => {
