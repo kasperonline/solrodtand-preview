@@ -155,6 +155,26 @@ a {
   display: none;
 }
 
+/* Soft bottom-of-viewport fade veil across all scrolling content (text + imagery) */
+.viewport-bottom-fade {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(96px, 13.5vh, 148px);
+  z-index: 45;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(244, 247, 251, 0) 0%,
+    rgba(244, 247, 251, 0.24) 32%,
+    rgba(244, 247, 251, 0.6) 66%,
+    rgba(244, 247, 251, 0.88) 90%,
+    rgba(244, 247, 251, 0.96) 100%
+  );
+  transition: opacity 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
     @keyframes beam-progress {

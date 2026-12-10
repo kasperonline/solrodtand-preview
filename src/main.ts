@@ -628,12 +628,28 @@ function initScrollBehaviors(): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isSubpage = document.querySelector('.subpage-main') !== null;
 
+  // Soft bottom viewport fade so peeking text & imagery dissolve gently at the bottom edge
+  let bottomFade = document.querySelector<HTMLElement>('.viewport-bottom-fade');
+  if (!bottomFade) {
+    bottomFade = document.createElement('div');
+    bottomFade.className = 'viewport-bottom-fade';
+    bottomFade.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bottomFade);
+  }
+
   const onScroll = () => {
     const y = window.scrollY;
     header?.classList.toggle('is-scrolled', y > 24);
+
+    if (bottomFade) {
+      const remaining = Math.max(0, document.documentElement.scrollHeight - (y + window.innerHeight));
+      const fadeOpacity = Math.max(0, Math.min(1, remaining / 140));
+      bottomFade.style.opacity = fadeOpacity.toFixed(3);
+    }
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
   // Highlight current page link in top navigation
