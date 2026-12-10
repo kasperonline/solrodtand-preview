@@ -2114,7 +2114,7 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
 
 @media (max-width: 680px) {
   :root {
-    --header-height: 112px;
+    --header-height: 104px;
   }
 
   .container {
@@ -2123,14 +2123,14 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
 
   .site-header,
   .site-header.is-scrolled {
-    top: 10px;
+    top: max(3px, env(safe-area-inset-top));
     --cloud-width: calc(100% - 32px);
     --cloud-radius: 30px;
   }
 
   .site-header::before {
     top: 0;
-    height: 74px;
+    height: calc(max(3px, env(safe-area-inset-top)) + 64px);
     background: linear-gradient(
       180deg,
       rgba(244, 247, 251, 0.9) 0%,
