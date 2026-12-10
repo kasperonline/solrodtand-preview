@@ -100,6 +100,30 @@ function getCopenhagenNow(): { dayIndex: number; minutes: number } {
   };
 }
 
+function formatHourShort([hour, minute]: [number, number]): string {
+  return minute === 0 ? String(hour) : `${hour}:${String(minute).padStart(2, '0')}`;
+}
+
+function getShortPhoneStatusLabel(
+  dayIndex: number,
+  minutes: number,
+  today: (typeof OPENING_HOURS)[number] | undefined,
+  isPhoneOpen: boolean,
+): string {
+  if (isPhoneOpen && today) {
+    return `Åben frem til kl. ${formatHourShort(today.phoneClose)}`;
+  }
+  if (today && minutes < today.phoneOpen[0] * 60 + today.phoneOpen[1]) {
+    return `Åbner i dag kl. ${formatHourShort(today.phoneOpen)}`;
+  }
+  const tomorrowIdx = (dayIndex + 1) % 7;
+  const tomorrow = OPENING_HOURS.find((h) => h.dayIndex === tomorrowIdx);
+  if (tomorrow) {
+    return `Åbner i morgen kl. ${formatHourShort(tomorrow.phoneOpen)}`;
+  }
+  return `Åbner mandag kl. ${formatHourShort(OPENING_HOURS[0].phoneOpen)}`;
+}
+
 function initOpeningHoursAndStatus(): void {
   const { dayIndex, minutes } = getCopenhagenNow();
   const today = OPENING_HOURS.find((h) => h.dayIndex === dayIndex);
@@ -114,10 +138,19 @@ function initOpeningHoursAndStatus(): void {
       minutes < today.phoneClose[0] * 60 + today.phoneClose[1]
     : false;
 
+  const shortPhoneLabel = getShortPhoneStatusLabel(dayIndex, minutes, today, isPhoneOpen);
+
   const headerDot = document.getElementById('header-status-dot');
   if (headerDot) {
     headerDot.classList.toggle('is-open', isPhoneOpen);
-    headerDot.title = isPhoneOpen ? 'Telefonen er åben lige nu' : 'Telefonen er lukket lige nu';
+    headerDot.title = isPhoneOpen
+      ? `Telefonen er åben (${shortPhoneLabel.toLowerCase()})`
+      : `Telefonen er lukket (${shortPhoneLabel.toLowerCase()})`;
+  }
+
+  const headerPhoneStatus = document.getElementById('header-phone-status');
+  if (headerPhoneStatus) {
+    headerPhoneStatus.textContent = shortPhoneLabel;
   }
 
   const liveStatusEl = document.getElementById('contact-live-status');
@@ -767,6 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCursorEngine();
   initDialogs();
   initOpeningHoursAndStatus();
+  window.setInterval(initOpeningHoursAndStatus, 60_000);
 
   renderTreatmentFilters();
   renderTreatmentList();
