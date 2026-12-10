@@ -2022,10 +2022,18 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
   }
 
   .hero {
-    min-height: 92svh;
+    min-height: auto;
     align-items: flex-start;
-    padding-top: calc(var(--header-height) + 16px);
-    padding-bottom: 56px;
+    padding-top: calc(var(--header-height) + 12px);
+    padding-bottom: 44px;
+  }
+
+  .hero-bottom-fade {
+    height: 96px;
+  }
+
+  .section-clinic {
+    padding-top: 24px;
   }
 
   .hero-bg-image {
