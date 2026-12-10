@@ -10,17 +10,17 @@ export interface HeroTunerState {
   videoOpacity: number; // 50 - 100 (%)
 }
 
-const STORAGE_KEY = 'soltand_hero_tuner_v3';
+const STORAGE_KEY = 'soltand_hero_tuner_v4';
 
 const DEFAULTS: HeroTunerState = {
-  prismOpacity: 30,
-  prismScale: 100,
+  prismOpacity: 24,
+  prismScale: 115,
   prismX: 0,
   prismY: 0,
-  videoScale: 110,
-  asymmetry: 75,
-  offsetX: 0,
-  offsetY: 0,
+  videoScale: 114,
+  asymmetry: 27,
+  offsetX: -2,
+  offsetY: -5,
   videoOpacity: 95,
 };
 

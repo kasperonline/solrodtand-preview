@@ -514,11 +514,11 @@ a {
 
 .hero {
   position: relative;
-  min-height: 100svh;
+  min-height: calc(100svh - 92px);
   display: flex;
   align-items: center;
-  padding-top: calc(var(--header-height) + 12px);
-  padding-bottom: 112px;
+  padding-top: calc(var(--header-height) + 8px);
+  padding-bottom: 56px;
   overflow: hidden;
   background-color: var(--bg-page);
 }
@@ -537,14 +537,14 @@ a {
   height: 104%;
   object-fit: cover;
   object-position: right bottom;
-  opacity: 0.30;
+  opacity: 0.24;
   transform-origin: center center;
   transform: translate3d(
       calc(var(--px, 0px) + var(--prism-x, 0vw)),
       calc(var(--py, 0px) + var(--prism-y, 0vh)),
       0
     )
-    scale(calc(1.02 * var(--prism-scale, 1)));
+    scale(calc(1.02 * var(--prism-scale, 1.15)));
   transition: transform 280ms var(--ease-out), opacity 180ms ease;
   will-change: transform;
   -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 700' preserveAspectRatio='none'><defs><radialGradient id='p1' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='1'/><stop offset='40%' stop-color='%23fff' stop-opacity='0.94'/><stop offset='66%' stop-color='%23fff' stop-opacity='0.58'/><stop offset='85%' stop-color='%23fff' stop-opacity='0.16'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='p2' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.88'/><stop offset='46%' stop-color='%23fff' stop-opacity='0.56'/><stop offset='76%' stop-color='%23fff' stop-opacity='0.14'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='p3' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.72'/><stop offset='48%' stop-color='%23fff' stop-opacity='0.38'/><stop offset='78%' stop-color='%23fff' stop-opacity='0.08'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient></defs><ellipse cx='510' cy='340' rx='460' ry='315' transform='rotate(-4 510 340)' fill='url(%23p1)'/><ellipse cx='650' cy='400' rx='330' ry='255' transform='rotate(10 650 400)' fill='url(%23p2)'/><ellipse cx='355' cy='295' rx='325' ry='240' transform='rotate(-11 355 295)' fill='url(%23p3)'/></svg>");
@@ -558,23 +558,23 @@ a {
 
 .hero-video-layer {
   position: absolute;
-  top: calc(50% + 22px);
+  top: calc(50% + 16px);
   left: calc(50% + min(225px, 16vw));
   width: min(1040px, 72vw);
-  height: clamp(460px, calc(100svh - var(--header-height) - 24px), 740px);
+  height: clamp(440px, calc(100svh - var(--header-height) - 96px), 700px);
   z-index: 1;
   pointer-events: none;
   transform-origin: center center;
   transform: translate3d(
-      calc(-50% + var(--vpx, 0px) + var(--vshift-x, 0px)),
-      calc(-50% + var(--vpy, 0px) + var(--vshift-y, 0px)),
+      calc(-50% + var(--vpx, 0px) + var(--vshift-x, -24px)),
+      calc(-50% + var(--vpy, 0px) + var(--vshift-y, -40px)),
       0
     )
-    scale(var(--vscale, 1.1));
+    scale(var(--vscale, 1.14));
   transition: transform 260ms var(--ease-out);
   will-change: transform;
-  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 660' preserveAspectRatio='none'><defs><radialGradient id='a' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='1'/><stop offset='38%' stop-color='%23fff' stop-opacity='0.97'/><stop offset='58%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='76%' stop-color='%23fff' stop-opacity='0.30'/><stop offset='90%' stop-color='%23fff' stop-opacity='0.05'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='b' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.94'/><stop offset='44%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.26'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.04'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='c' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.80'/><stop offset='48%' stop-color='%23fff' stop-opacity='0.44'/><stop offset='78%' stop-color='%23fff' stop-opacity='0.09'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='d' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.45'/><stop offset='40%' stop-color='%23fff' stop-opacity='0.23'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.06'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.01'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient></defs><ellipse cx='553.8' cy='316.5' rx='362.5' ry='241.5' transform='rotate(-9.8 553.8 316.5)' fill='url(%23a)'/><ellipse cx='675.0' cy='401.5' rx='256.3' ry='194.0' transform='rotate(13.5 675.0 401.5)' fill='url(%23b)'/><ellipse cx='636.3' cy='236.5' rx='226.3' ry='144.8' transform='rotate(-16.5 636.3 236.5)' fill='url(%23c)'/><ellipse cx='340.0' cy='355.3' rx='265.0' ry='159.8' transform='rotate(-12.8 340.0 355.3)' fill='url(%23d)'/></svg>");
-  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 660' preserveAspectRatio='none'><defs><radialGradient id='a' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='1'/><stop offset='38%' stop-color='%23fff' stop-opacity='0.97'/><stop offset='58%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='76%' stop-color='%23fff' stop-opacity='0.30'/><stop offset='90%' stop-color='%23fff' stop-opacity='0.05'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='b' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.94'/><stop offset='44%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.26'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.04'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='c' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.80'/><stop offset='48%' stop-color='%23fff' stop-opacity='0.44'/><stop offset='78%' stop-color='%23fff' stop-opacity='0.09'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='d' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.45'/><stop offset='40%' stop-color='%23fff' stop-opacity='0.23'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.06'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.01'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient></defs><ellipse cx='553.8' cy='316.5' rx='362.5' ry='241.5' transform='rotate(-9.8 553.8 316.5)' fill='url(%23a)'/><ellipse cx='675.0' cy='401.5' rx='256.3' ry='194.0' transform='rotate(13.5 675.0 401.5)' fill='url(%23b)'/><ellipse cx='636.3' cy='236.5' rx='226.3' ry='144.8' transform='rotate(-16.5 636.3 236.5)' fill='url(%23c)'/><ellipse cx='340.0' cy='355.3' rx='265.0' ry='159.8' transform='rotate(-12.8 340.0 355.3)' fill='url(%23d)'/></svg>");
+  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 660' preserveAspectRatio='none'><defs><radialGradient id='a' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='1'/><stop offset='38%' stop-color='%23fff' stop-opacity='0.97'/><stop offset='58%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='76%' stop-color='%23fff' stop-opacity='0.30'/><stop offset='90%' stop-color='%23fff' stop-opacity='0.05'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='b' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.94'/><stop offset='44%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.26'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.04'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='c' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.80'/><stop offset='48%' stop-color='%23fff' stop-opacity='0.44'/><stop offset='78%' stop-color='%23fff' stop-opacity='0.09'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='d' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.34'/><stop offset='40%' stop-color='%23fff' stop-opacity='0.17'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.06'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.01'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient></defs><ellipse cx='532.2' cy='325.1' rx='357.7' ry='240.5' transform='rotate(-3.5 532.2 325.1)' fill='url(%23a)'/><ellipse cx='588.6' cy='362.1' rx='258.7' ry='197.8' transform='rotate(4.9 588.6 362.1)' fill='url(%23b)'/><ellipse cx='571.5' cy='283.5' rx='228.7' ry='157.7' transform='rotate(-5.9 571.5 283.5)' fill='url(%23c)'/><ellipse cx='426.4' cy='342.3' rx='245.8' ry='182.3' transform='rotate(-4.6 426.4 342.3)' fill='url(%23d)'/></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 660' preserveAspectRatio='none'><defs><radialGradient id='a' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='1'/><stop offset='38%' stop-color='%23fff' stop-opacity='0.97'/><stop offset='58%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='76%' stop-color='%23fff' stop-opacity='0.30'/><stop offset='90%' stop-color='%23fff' stop-opacity='0.05'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='b' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.94'/><stop offset='44%' stop-color='%23fff' stop-opacity='0.74'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.26'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.04'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='c' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.80'/><stop offset='48%' stop-color='%23fff' stop-opacity='0.44'/><stop offset='78%' stop-color='%23fff' stop-opacity='0.09'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient><radialGradient id='d' cx='50%' cy='50%' r='50%'><stop offset='0%' stop-color='%23fff' stop-opacity='0.34'/><stop offset='40%' stop-color='%23fff' stop-opacity='0.17'/><stop offset='70%' stop-color='%23fff' stop-opacity='0.06'/><stop offset='88%' stop-color='%23fff' stop-opacity='0.01'/><stop offset='100%' stop-color='%23fff' stop-opacity='0'/></radialGradient></defs><ellipse cx='532.2' cy='325.1' rx='357.7' ry='240.5' transform='rotate(-3.5 532.2 325.1)' fill='url(%23a)'/><ellipse cx='588.6' cy='362.1' rx='258.7' ry='197.8' transform='rotate(4.9 588.6 362.1)' fill='url(%23b)'/><ellipse cx='571.5' cy='283.5' rx='228.7' ry='157.7' transform='rotate(-5.9 571.5 283.5)' fill='url(%23c)'/><ellipse cx='426.4' cy='342.3' rx='245.8' ry='182.3' transform='rotate(-4.6 426.4 342.3)' fill='url(%23d)'/></svg>");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -707,7 +707,7 @@ a {
 }
 
 .section-clinic {
-  padding-top: clamp(28px, 4.5vw, 56px);
+  padding-top: clamp(18px, 2.4vh, 28px);
   padding-bottom: clamp(30px, 4vw, 52px);
 }
 
