@@ -630,7 +630,7 @@ function initScrollBehaviors(): void {
 
   const onScroll = () => {
     const y = window.scrollY;
-    header?.classList.toggle('is-scrolled', isSubpage || y > 24);
+    header?.classList.toggle('is-scrolled', y > 24);
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });

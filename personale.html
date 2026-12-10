@@ -21,7 +21,7 @@
     <div class="cursor-aura" id="cursor-aura" aria-hidden="true"></div>
     <div class="scroll-beam" id="scroll-beam" aria-hidden="true"></div>
 
-    <header class="site-header is-scrolled" id="site-header">
+    <header class="site-header" id="site-header">
       <div class="header-inner container">
         <a href="./index.html" class="brand" aria-label="Solrød Tandklinik forside">
           <img
@@ -79,12 +79,20 @@
     <main id="main-content" class="subpage-main">
       <section class="section section-team" id="personale" aria-labelledby="team-heading">
         <div class="container">
-          <div class="section-header section-header-split">
-            <div>
-              <h1 id="team-heading" class="section-title">Mød holdet bag dit smil</h1>
-              <p class="section-intro">
-                Et fagligt stolt team på 15 medarbejdere: fire tandlæger, tre tandplejere, syv klinikassistenter og elever samt vores klinikadministrator.
-              </p>
+          <div class="section-header section-header-split team-hero-split">
+            <div class="team-header-left">
+              <div class="team-header-copy">
+                <h1 id="team-heading" class="section-title">Mød holdet bag dit smil</h1>
+                <p class="section-intro">
+                  Et fagligt stolt team på 15 medarbejdere: fire tandlæger, tre tandplejere, syv klinikassistenter og elever samt vores klinikadministrator.
+                </p>
+              </div>
+              <div
+                class="segmented-control"
+                id="team-filter"
+                role="tablist"
+                aria-label="Filtrer personale efter faggruppe"
+              ></div>
             </div>
             <figure class="team-group-preview optical-surface">
               <img
@@ -93,13 +101,6 @@
               />
             </figure>
           </div>
-
-          <div
-            class="segmented-control"
-            id="team-filter"
-            role="tablist"
-            aria-label="Filtrer personale efter faggruppe"
-          ></div>
 
           <div class="team-grid" id="team-grid"></div>
         </div>
