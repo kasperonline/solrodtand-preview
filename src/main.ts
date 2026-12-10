@@ -645,27 +645,11 @@ function initScrollBehaviors(): void {
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Highlight current page link or in-page #klinikken section on homepage
+  // Highlight current page link in top navigation
   const path = window.location.pathname.toLowerCase();
   const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav .nav-link'));
 
-  if (!isSubpage) {
-    const omOsSection = document.getElementById('klinikken');
-    if (omOsSection) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const inOmOs = entries[0]?.isIntersecting ?? false;
-          navLinks.forEach((a) => {
-            if (a.getAttribute('href')?.includes('#klinikken')) {
-              a.classList.toggle('is-active', inOmOs);
-            }
-          });
-        },
-        { rootMargin: '-30% 0px -50% 0px' },
-      );
-      observer.observe(omOsSection);
-    }
-  } else {
+  if (isSubpage) {
     navLinks.forEach((a) => {
       const href = (a.getAttribute('href') || '').replace(/^\.\//, '').split('#')[0];
       if (href && path.endsWith(href)) {

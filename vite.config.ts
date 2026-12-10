@@ -11,6 +11,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         behandlinger: resolve(__dirname, 'behandlinger.html'),
         priser: resolve(__dirname, 'priser.html'),
+        omOs: resolve(__dirname, 'om-os.html'),
         personale: resolve(__dirname, 'personale.html'),
         kontakt: resolve(__dirname, 'kontakt.html'),
       },
