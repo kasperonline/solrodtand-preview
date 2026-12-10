@@ -337,7 +337,7 @@ a {
   justify-content: center;
   gap: 7px;
   margin-top: -10px;
-  padding: 15px 14px 7px;
+  padding: 15px 14px 5px;
   border-radius: 0 0 18px 18px;
   text-decoration: none;
   color: var(--text-primary);
@@ -2129,7 +2129,12 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
   }
 
   .site-header::before {
-    height: 126px;
+    top: 10px;
+    height: 112px;
+  }
+
+  .viewport-bottom-fade {
+    display: none;
   }
 
   .header-inner,
