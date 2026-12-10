@@ -245,6 +245,9 @@ a {
   left: 0;
   right: 0;
   z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
   background: transparent;
   border-bottom: none;
@@ -291,6 +294,7 @@ a {
 
 .header-inner {
   position: relative;
+  z-index: 2;
   pointer-events: auto;
   width: min(calc(var(--container-max) + 40px), calc(100% - 24px));
   display: flex;
@@ -321,6 +325,64 @@ a {
     0 16px 38px -12px rgba(15, 23, 42, 0.2),
     0 4px 12px -3px rgba(15, 23, 42, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* Compact hanging phone/status sub-bar shown whenever phone doesn't fit in main bar */
+.header-subbar {
+  display: none;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: -10px;
+  padding: 15px 14px 7px;
+  border-radius: 0 0 18px 18px;
+  text-decoration: none;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-top: 0;
+  box-shadow:
+    0 12px 32px -12px rgba(15, 23, 42, 0.16),
+    0 3px 10px -3px rgba(15, 23, 42, 0.09);
+  transition:
+    background-color 240ms var(--ease-out),
+    border-color 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    color 180ms var(--ease-out);
+}
+
+.site-header.is-scrolled .header-subbar {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.17);
+  box-shadow:
+    0 16px 38px -12px rgba(15, 23, 42, 0.2),
+    0 4px 12px -3px rgba(15, 23, 42, 0.1);
+}
+
+.header-subbar:hover {
+  color: var(--accent-deep);
+}
+
+.header-subbar-phone {
+  font-weight: 600;
+}
+
+.header-subbar-sep {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.header-subbar-status {
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .brand {
@@ -1979,6 +2041,28 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
    ========================================================================== */
 
 @media (max-width: 1080px) {
+  :root {
+    --header-height: 120px;
+  }
+
+  .site-header {
+    --cloud-width: calc(100% - 24px);
+    --cloud-radius: 33px;
+  }
+
+  .site-header::before {
+    height: 136px;
+  }
+
+  .header-inner {
+    width: var(--cloud-width);
+  }
+
+  .header-subbar {
+    display: inline-flex;
+    width: calc(var(--cloud-width) - var(--cloud-radius) * 2);
+  }
+
   .site-nav,
   .header-phone {
     display: none;
@@ -2021,6 +2105,10 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 @media (max-width: 680px) {
+  :root {
+    --header-height: 112px;
+  }
+
   .container {
     width: calc(100% - 32px);
   }
@@ -2028,17 +2116,25 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
   .site-header,
   .site-header.is-scrolled {
     top: 10px;
+    --cloud-width: calc(100% - 32px);
+    --cloud-radius: 30px;
   }
 
   .site-header::before {
-    height: 92px;
+    height: 126px;
   }
 
   .header-inner,
   .site-header.is-scrolled .header-inner {
+    width: var(--cloud-width);
     height: 60px;
-    padding: 0 10px 0 18px;
+    padding: 0 10px 0 22px;
     gap: 10px;
+  }
+
+  .header-subbar {
+    width: calc(var(--cloud-width) - var(--cloud-radius) * 2);
+    font-size: 0.76rem;
   }
 
   .brand-logo {

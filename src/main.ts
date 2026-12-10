@@ -139,18 +139,20 @@ function initOpeningHoursAndStatus(): void {
 
   const shortPhoneLabel = getShortPhoneStatusLabel(dayIndex, minutes, today, isPhoneOpen);
 
-  const headerDot = document.getElementById('header-status-dot');
-  if (headerDot) {
-    headerDot.classList.toggle('is-open', isPhoneOpen);
-    headerDot.title = isPhoneOpen
-      ? `Telefonen er åben (${shortPhoneLabel.toLowerCase()})`
-      : `Telefonen er lukket (${shortPhoneLabel.toLowerCase()})`;
-  }
+  const dotTitle = isPhoneOpen
+    ? `Telefonen er åben (${shortPhoneLabel.toLowerCase()})`
+    : `Telefonen er lukket (${shortPhoneLabel.toLowerCase()})`;
 
-  const headerPhoneStatus = document.getElementById('header-phone-status');
-  if (headerPhoneStatus) {
-    headerPhoneStatus.textContent = shortPhoneLabel;
-  }
+  document.querySelectorAll<HTMLElement>('[data-phone-dot], #header-status-dot').forEach((dot) => {
+    dot.classList.toggle('is-open', isPhoneOpen);
+    dot.title = dotTitle;
+  });
+
+  document
+    .querySelectorAll<HTMLElement>('[data-phone-status], #header-phone-status')
+    .forEach((el) => {
+      el.textContent = shortPhoneLabel;
+    });
 
   const liveStatusEl = document.getElementById('contact-live-status');
   if (liveStatusEl) {
