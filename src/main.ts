@@ -625,111 +625,15 @@ function initReviews(): void {
 
 function initScrollBehaviors(): void {
   const header = document.getElementById('site-header');
-  const headerCloud = header?.querySelector<HTMLElement>('.header-inner');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isSubpage = document.querySelector('.subpage-main') !== null;
-
-  // Inject symmetrical dual-half SVG scroll progress border on the floating cloud header:
-  // starts at mid-left, glides along BOTH top and bottom edges simultaneously, meets at mid-right
-  let progressTop: SVGPathElement | null = null;
-  let progressBottom: SVGPathElement | null = null;
-  if (headerCloud) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'header-cloud-border');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.setAttribute('aria-hidden', 'true');
-
-    const defs = document.createElementNS(ns, 'defs');
-    const grad = document.createElementNS(ns, 'linearGradient');
-    grad.setAttribute('id', 'header-cloud-grad');
-    grad.setAttribute('x1', '0%');
-    grad.setAttribute('y1', '0%');
-    grad.setAttribute('x2', '100%');
-    grad.setAttribute('y2', '0%');
-
-    const stops: [string, string, string][] = [
-      ['0%', '#38bdf8', '0.72'],
-      ['50%', '#0284c7', '0.78'],
-      ['100%', '#38bdf8', '0.76'],
-    ];
-    for (const [offset, color, opacity] of stops) {
-      const stop = document.createElementNS(ns, 'stop');
-      stop.setAttribute('offset', offset);
-      stop.setAttribute('stop-color', color);
-      stop.setAttribute('stop-opacity', opacity);
-      grad.appendChild(stop);
-    }
-    defs.appendChild(grad);
-    svg.appendChild(defs);
-
-    const makeHalf = (): SVGPathElement => {
-      const path = document.createElementNS(ns, 'path');
-      path.setAttribute('class', 'header-cloud-progress');
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'url(#header-cloud-grad)');
-      path.setAttribute('stroke-width', '1.5');
-      path.setAttribute('stroke-linecap', 'round');
-      path.setAttribute('pathLength', '100');
-      path.setAttribute('stroke-dasharray', '100');
-      path.setAttribute('stroke-dashoffset', '100');
-      return path;
-    };
-
-    progressTop = makeHalf();
-    progressBottom = makeHalf();
-    svg.appendChild(progressTop);
-    svg.appendChild(progressBottom);
-    headerCloud.appendChild(svg);
-
-    const syncRingGeometry = () => {
-      const w = headerCloud.offsetWidth;
-      const h = headerCloud.offsetHeight;
-      if (w < 10 || h < 10) return;
-
-      const inset = 0.75;
-      const r = Math.max(1, h / 2 - inset);
-      const yMid = h / 2;
-      const xLeftArcEnd = inset + r;
-      const xRightArcStart = Math.max(xLeftArcEnd, w - inset - r);
-      const xRight = w - inset;
-      const yTop = inset;
-      const yBot = h - inset;
-
-      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-
-      const dTop = `M ${inset} ${yMid} A ${r} ${r} 0 0 1 ${xLeftArcEnd} ${yTop} L ${xRightArcStart} ${yTop} A ${r} ${r} 0 0 1 ${xRight} ${yMid}`;
-      const dBot = `M ${inset} ${yMid} A ${r} ${r} 0 0 0 ${xLeftArcEnd} ${yBot} L ${xRightArcStart} ${yBot} A ${r} ${r} 0 0 0 ${xRight} ${yMid}`;
-
-      progressTop!.setAttribute('d', dTop);
-      progressBottom!.setAttribute('d', dBot);
-    };
-
-    syncRingGeometry();
-    if ('ResizeObserver' in window) {
-      new ResizeObserver(syncRingGeometry).observe(headerCloud);
-    }
-    window.addEventListener('resize', syncRingGeometry, { passive: true });
-  }
 
   const onScroll = () => {
     const y = window.scrollY;
     header?.classList.toggle('is-scrolled', isSubpage || y > 24);
-
-    if (progressTop && progressBottom) {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const pct = Math.max(0, Math.min(1, y / maxScroll));
-      const dashOffset = (100 - pct * 100).toFixed(2);
-      const op = pct > 0.004 ? '1' : '0';
-      progressTop.setAttribute('stroke-dashoffset', dashOffset);
-      progressBottom.setAttribute('stroke-dashoffset', dashOffset);
-      progressTop.style.opacity = op;
-      progressBottom.style.opacity = op;
-    }
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
   // Highlight current page link in top navigation

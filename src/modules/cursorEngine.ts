@@ -1,9 +1,8 @@
 /**
  * Precision Cursor Interaction Engine:
- * - Global optical cursor aura (smooth lerp, desktop fine pointer only)
  * - Surface scan-spotlight coordinates (--mx, --my) on .optical-surface
  * - Controlled magnetic attraction on primary CTA buttons (.magnetic)
- * - Subtle parallax shift on the hero porcelain prism image
+ * - Subtle multi-plane parallax shift on the hero porcelain prism & clinic video
  * - Delicate depth tilt on staff cards
  */
 export function initCursorEngine(): void {
@@ -11,41 +10,7 @@ export function initCursorEngine(): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!finePointer || reducedMotion) return;
 
-  // 1. Global subtle optical aura
-  const aura = document.getElementById('cursor-aura');
-  let auraX = -500;
-  let auraY = -500;
-  let targetX = -500;
-  let targetY = -500;
-  let auraRunning = false;
-
-  function tickAura(): void {
-    auraX += (targetX - auraX) * 0.14;
-    auraY += (targetY - auraY) * 0.14;
-    if (aura) {
-      aura.style.transform = `translate3d(${auraX - 220}px, ${auraY - 220}px, 0)`;
-    }
-    if (Math.hypot(targetX - auraX, targetY - auraY) > 0.3) {
-      requestAnimationFrame(tickAura);
-    } else {
-      auraRunning = false;
-    }
-  }
-
-  window.addEventListener(
-    'pointermove',
-    (e: PointerEvent) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (!auraRunning) {
-        auraRunning = true;
-        requestAnimationFrame(tickAura);
-      }
-    },
-    { passive: true },
-  );
-
-  // 2. Hero porcelain prism & asymmetric video gentle multi-plane parallax
+  // 1. Hero porcelain prism & asymmetric video gentle multi-plane parallax
   const hero = document.getElementById('top');
   const heroBg = document.querySelector<HTMLElement>('.hero-bg-image');
   const heroVideoLayer = document.getElementById('hero-video-layer');
