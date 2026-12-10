@@ -16,6 +16,7 @@ import {
 } from './data/clinicData';
 import { initOpticalCanvas } from './modules/opticalCanvas';
 import { initCursorEngine } from './modules/cursorEngine';
+import { initHeroTuner } from './modules/heroTuner';
 import { closeDialogGracefully, initDialogs, openDialogById } from './modules/dialogs';
 
 /* ==========================================================================
@@ -786,6 +787,8 @@ document.addEventListener('DOMContentLoaded', () => {
     desktopMedia.addEventListener('change', syncHeroVideo);
     syncHeroVideo();
   }
+
+  initHeroTuner();
 
   initCursorEngine();
   initDialogs();
