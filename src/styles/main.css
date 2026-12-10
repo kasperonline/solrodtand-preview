@@ -473,12 +473,7 @@ a {
   padding-top: calc(var(--header-height) + 40px);
   padding-bottom: 84px;
   overflow: hidden;
-  background-color: #f2f6fb;
-  background-image:
-    radial-gradient(circle at 72% 52%, rgba(56, 189, 248, 0.14) 0%, rgba(2, 132, 199, 0.04) 36%, transparent 64%),
-    linear-gradient(to right, rgba(2, 132, 199, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(2, 132, 199, 0.032) 1px, transparent 1px);
-  background-size: 100% 100%, 56px 56px, 56px 56px;
+  background-color: #eef3f8;
 }
 
 .hero-media {
@@ -488,27 +483,34 @@ a {
   overflow: hidden;
 }
 
-.arch-webgl {
+.hero-bg-image {
+  position: absolute;
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  object-fit: cover;
+  object-position: right bottom;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.02);
+  transition: transform 420ms var(--ease-out);
+  will-change: transform;
+}
+
+.optical-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.arch-webgl canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
+  pointer-events: none;
 }
 
 .hero-vignette {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    98deg,
-    rgba(244, 247, 251, 0.94) 0%,
-    rgba(244, 247, 251, 0.76) 36%,
-    rgba(244, 247, 251, 0.08) 54%,
+    115deg,
+    rgba(244, 247, 251, 0.88) 0%,
+    rgba(244, 247, 251, 0.62) 44%,
+    rgba(244, 247, 251, 0.08) 76%,
     rgba(244, 247, 251, 0) 100%
   );
   pointer-events: none;
@@ -521,7 +523,7 @@ a {
 }
 
 .hero-copy {
-  max-width: 620px;
+  max-width: 780px;
 }
 
 .hero-title {
@@ -1776,19 +1778,22 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
   }
 
   .hero {
-    min-height: 96svh;
+    min-height: 92svh;
     align-items: flex-start;
-    padding-top: calc(var(--header-height) + 34px);
-    padding-bottom: 290px;
+    padding-top: calc(var(--header-height) + 44px);
+    padding-bottom: 56px;
+  }
+
+  .hero-bg-image {
+    object-position: 78% bottom;
   }
 
   .hero-vignette {
     background: linear-gradient(
       180deg,
-      rgba(244, 247, 251, 0.94) 0%,
-      rgba(244, 247, 251, 0.78) 46%,
-      rgba(244, 247, 251, 0.05) 68%,
-      rgba(244, 247, 251, 0) 100%
+      rgba(244, 247, 251, 0.92) 0%,
+      rgba(244, 247, 251, 0.78) 54%,
+      rgba(244, 247, 251, 0.25) 100%
     );
   }
 

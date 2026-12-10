@@ -14,6 +14,7 @@ import {
   type StaffRoleGroup,
   type TreatmentCategory,
 } from './data/clinicData';
+import { initOpticalCanvas } from './modules/opticalCanvas';
 import { initCursorEngine } from './modules/cursorEngine';
 import { closeDialogGracefully, initDialogs, openDialogById } from './modules/dialogs';
 
@@ -711,9 +712,9 @@ function initContactForms(): void {
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const archEl = document.getElementById('arch-webgl');
-  if (archEl) {
-    void import('./modules/dentalArch3D').then((m) => m.initDentalArch3D(archEl));
+  const opticalCanvas = document.getElementById('optical-canvas') as HTMLCanvasElement | null;
+  if (opticalCanvas) {
+    initOpticalCanvas(opticalCanvas);
   }
 
   initCursorEngine();

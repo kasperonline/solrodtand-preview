@@ -78,7 +78,13 @@
       <!-- 1. FORSIDE / HERO -->
       <section class="hero" id="top" aria-labelledby="hero-heading">
         <div class="hero-media" id="hero-media" aria-hidden="true">
-          <div id="arch-webgl" class="arch-webgl"></div>
+          <img
+            src="./assets/generated/hero-porcelain-prism.jpg"
+            alt=""
+            class="hero-bg-image"
+            fetchpriority="high"
+          />
+          <canvas id="optical-canvas" class="optical-canvas"></canvas>
           <div class="hero-vignette"></div>
         </div>
 
@@ -300,9 +306,6 @@
         </p>
         <p>
           Online tidsbestilling foregår direkte via DentalSuites krypterede patientportal. Ved spørgsmål om databehandling kan du kontakte os på <a href="mailto:kontakt@soltand.dk">kontakt@soltand.dk</a>.
-        </p>
-        <p class="text-muted dialog-note">
-          3D-anatomimodel på forsiden er tilpasset fra BodyParts3D / Anatomography (© DBCLS, licenseret under CC BY-SA 2.1 Japan).
         </p>
         <div class="dialog-actions">
           <button type="button" class="btn-primary" data-close-dialog autofocus>Forstået</button>
