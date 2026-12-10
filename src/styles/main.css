@@ -42,7 +42,7 @@
   --radius-pill: 999px;
 
   --container-max: 1220px;
-  --header-height: 84px;
+  --header-height: 102px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --shadow-soft: 0 12px 36px -18px rgba(12, 23, 36, 0.12);
@@ -164,7 +164,7 @@ a {
     height: 440px;
     border-radius: 50%;
     pointer-events: none;
-    z-index: 1;
+    z-index: 40;
     background: radial-gradient(
       circle,
       rgba(56, 189, 248, 0.11) 0%,
@@ -178,16 +178,7 @@ a {
 }
 
 .scroll-beam {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  z-index: 120;
-  pointer-events: none;
-  background: linear-gradient(90deg, var(--accent), var(--accent-prism));
-  transform-origin: left center;
-  transform: scaleX(0);
+  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -251,40 +242,72 @@ a {
 }
 
 /* ==========================================================================
-   Header — Borderless at y=0, clean frosted separation on scroll
+   Header — Floating Minimalist Glass Cloud with Scroll-Progress Blue Border
    ========================================================================== */
 
 .site-header {
   position: fixed;
-  top: 0;
+  top: 14px;
   left: 0;
   right: 0;
   z-index: 90;
-  height: var(--header-height);
-  display: flex;
-  align-items: center;
+  pointer-events: none;
   background: transparent;
-  border-bottom: 1px solid transparent;
-  transition: background-color 240ms var(--ease-out),
-    border-color 240ms var(--ease-out),
-    height 240ms var(--ease-out),
-    box-shadow 240ms var(--ease-out);
+  border-bottom: none;
+  transition: top 240ms var(--ease-out);
 }
 
 .site-header.is-scrolled {
-  height: 68px;
-  background: rgba(244, 247, 251, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom-color: var(--border-hairline);
-  box-shadow: 0 8px 30px -22px rgba(12, 23, 36, 0.22);
+  top: 12px;
 }
 
 .header-inner {
+  position: relative;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  height: 74px;
+  padding: 0 22px 0 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(12, 23, 36, 0.075);
+  box-shadow:
+    0 12px 36px -14px rgba(12, 23, 36, 0.11),
+    0 3px 12px -4px rgba(2, 132, 199, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    height 240ms var(--ease-out),
+    background-color 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
+}
+
+.site-header.is-scrolled .header-inner {
+  height: 66px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 16px 42px -14px rgba(12, 23, 36, 0.14),
+    0 4px 16px -6px rgba(2, 132, 199, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.header-cloud-border {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 3;
+}
+
+.header-cloud-progress {
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgba(2, 132, 199, 0.32));
+  transition: opacity 220ms ease;
 }
 
 .brand {
@@ -528,8 +551,14 @@ a {
   object-fit: cover;
   object-position: right bottom;
   opacity: 0.30;
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.02);
-  transition: transform 420ms var(--ease-out), opacity 180ms ease;
+  transform-origin: center center;
+  transform: translate3d(
+      calc(var(--px, 0px) + var(--prism-x, 0vw)),
+      calc(var(--py, 0px) + var(--prism-y, 0vh)),
+      0
+    )
+    scale(calc(1.02 * var(--prism-scale, 1)));
+  transition: transform 280ms var(--ease-out), opacity 180ms ease;
   will-change: transform;
   -webkit-mask-image: linear-gradient(
     180deg,
@@ -697,11 +726,11 @@ a {
 
 .section-clinic {
   padding-top: clamp(28px, 4.5vw, 56px);
-  padding-bottom: clamp(56px, 7vw, 88px);
+  padding-bottom: clamp(30px, 4vw, 52px);
 }
 
 .section-reviews {
-  padding-top: clamp(88px, 10vw, 132px);
+  padding-top: clamp(52px, 6vw, 78px);
   background: linear-gradient(
     180deg,
     var(--bg-page) 0%,
@@ -1940,6 +1969,22 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
 @media (max-width: 680px) {
   .container {
     width: calc(100% - 32px);
+  }
+
+  .site-header,
+  .site-header.is-scrolled {
+    top: 10px;
+  }
+
+  .header-inner,
+  .site-header.is-scrolled .header-inner {
+    height: 60px;
+    padding: 0 10px 0 18px;
+    gap: 10px;
+  }
+
+  .brand-logo {
+    height: 38px;
   }
 
   .hero {

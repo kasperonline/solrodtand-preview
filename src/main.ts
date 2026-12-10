@@ -625,24 +625,89 @@ function initReviews(): void {
 
 function initScrollBehaviors(): void {
   const header = document.getElementById('site-header');
-  const scrollBeam = document.getElementById('scroll-beam');
-  const supportsScrollTimeline = CSS.supports(
-    '(animation-timeline: scroll()) and (animation-range: 0% 100%)',
-  );
+  const headerCloud = header?.querySelector<HTMLElement>('.header-inner');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isSubpage = document.querySelector('.subpage-main') !== null;
 
+  // Inject an exact SVG perimeter progress ring onto the floating cloud header
+  let progressRect: SVGRectElement | null = null;
+  if (headerCloud) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'header-cloud-border');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const defs = document.createElementNS(ns, 'defs');
+    const grad = document.createElementNS(ns, 'linearGradient');
+    grad.setAttribute('id', 'header-cloud-grad');
+    grad.setAttribute('x1', '0%');
+    grad.setAttribute('y1', '0%');
+    grad.setAttribute('x2', '100%');
+    grad.setAttribute('y2', '0%');
+
+    const stops: [string, string][] = [
+      ['0%', '#38bdf8'],
+      ['50%', '#0284c7'],
+      ['100%', '#38bdf8'],
+    ];
+    for (const [offset, color] of stops) {
+      const stop = document.createElementNS(ns, 'stop');
+      stop.setAttribute('offset', offset);
+      stop.setAttribute('stop-color', color);
+      grad.appendChild(stop);
+    }
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('class', 'header-cloud-progress');
+    rect.setAttribute('fill', 'none');
+    rect.setAttribute('stroke', 'url(#header-cloud-grad)');
+    rect.setAttribute('stroke-width', '2');
+    rect.setAttribute('stroke-linecap', 'round');
+    rect.setAttribute('pathLength', '100');
+    rect.setAttribute('stroke-dasharray', '100');
+    rect.setAttribute('stroke-dashoffset', '100');
+    svg.appendChild(rect);
+    headerCloud.appendChild(svg);
+    progressRect = rect;
+
+    const syncRingGeometry = () => {
+      const r = headerCloud.getBoundingClientRect();
+      const w = Math.max(10, Math.round(r.width + 2));
+      const h = Math.max(10, Math.round(r.height + 2));
+      const rx = Math.max(1, (h - 2) / 2);
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      rect.setAttribute('x', '1');
+      rect.setAttribute('y', '1');
+      rect.setAttribute('width', String(w - 2));
+      rect.setAttribute('height', String(h - 2));
+      rect.setAttribute('rx', rx.toFixed(1));
+      rect.setAttribute('ry', rx.toFixed(1));
+    };
+
+    syncRingGeometry();
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(syncRingGeometry).observe(headerCloud);
+    }
+    window.addEventListener('resize', syncRingGeometry, { passive: true });
+  }
+
   const onScroll = () => {
     const y = window.scrollY;
-    header?.classList.toggle('is-scrolled', isSubpage || y > 28);
+    header?.classList.toggle('is-scrolled', isSubpage || y > 24);
 
-    if (scrollBeam && !supportsScrollTimeline) {
+    if (progressRect) {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollBeam.style.transform = `scaleX(${Math.min(1, y / maxScroll)})`;
+      const pct = Math.max(0, Math.min(1, y / maxScroll));
+      const dashOffset = 100 - pct * 100;
+      progressRect.setAttribute('stroke-dashoffset', dashOffset.toFixed(2));
+      progressRect.style.opacity = pct > 0.004 ? '1' : '0';
     }
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
   // Highlight current page link in top navigation

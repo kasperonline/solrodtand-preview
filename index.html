@@ -314,7 +314,7 @@
     <aside class="hero-tuner" id="hero-tuner" aria-label="Midlertidige designjusteringer">
       <div class="tuner-popover" data-tuner-panel="prism" hidden>
         <div class="tuner-popover-head">
-          <span class="tuner-title">Prisme-baggrund</span>
+          <span class="tuner-title">Prisme · Placering &amp; Størrelse</span>
           <span class="tuner-tag">Test</span>
         </div>
         <label class="tuner-control" for="tuner-prism-opacity">
@@ -323,6 +323,27 @@
             <strong class="tabular-nums" data-tuner-val="prismOpacity">30%</strong>
           </span>
           <input id="tuner-prism-opacity" type="range" min="0" max="100" step="1" value="30" />
+        </label>
+        <label class="tuner-control" for="tuner-prism-scale">
+          <span class="tuner-label-row">
+            <span>Størrelse</span>
+            <strong class="tabular-nums" data-tuner-val="prismScale">100%</strong>
+          </span>
+          <input id="tuner-prism-scale" type="range" min="60" max="160" step="1" value="100" />
+        </label>
+        <label class="tuner-control" for="tuner-prism-x">
+          <span class="tuner-label-row">
+            <span>Forskydning (venstre / højre)</span>
+            <strong class="tabular-nums" data-tuner-val="prismX">0%</strong>
+          </span>
+          <input id="tuner-prism-x" type="range" min="-30" max="30" step="1" value="0" />
+        </label>
+        <label class="tuner-control" for="tuner-prism-y">
+          <span class="tuner-label-row">
+            <span>Forskydning (op / ned)</span>
+            <strong class="tabular-nums" data-tuner-val="prismY">0%</strong>
+          </span>
+          <input id="tuner-prism-y" type="range" min="-30" max="30" step="1" value="0" />
         </label>
         <div class="tuner-actions">
           <button type="button" class="tuner-action-btn" data-tuner-copy>Kopiér værdier</button>
