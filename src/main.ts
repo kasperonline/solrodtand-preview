@@ -565,7 +565,7 @@ function renderTeamGrid(): void {
                   <img src="${m.photoPrimary}" alt="${m.name}, ${m.role} hos Solrød Tandklinik" loading="lazy" />
                   ${
                     m.photoHover
-                      ? `<img src="${m.photoHover}" alt="" class="staff-img-hover" loading="lazy" aria-hidden="true" />`
+                      ? `<img src="${m.photoHover}" alt="" class="staff-img-hover" decoding="async" aria-hidden="true" />`
                       : ''
                   }
                 `
