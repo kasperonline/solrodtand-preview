@@ -230,6 +230,45 @@ a {
   border-bottom: none;
 }
 
+.site-header::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 104px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(244, 247, 251, 0.86) 0%,
+    rgba(244, 247, 251, 0.62) 60%,
+    rgba(244, 247, 251, 0) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 66%,
+    rgba(0, 0, 0, 0.45) 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 66%,
+    rgba(0, 0, 0, 0.45) 84%,
+    transparent 100%
+  );
+  transition: opacity 260ms var(--ease-out);
+}
+
+.site-header.is-scrolled::before {
+  opacity: 1;
+}
+
 .header-inner {
   position: relative;
   pointer-events: auto;
@@ -1965,6 +2004,10 @@ dialog.modal-dialog[open]:where(:not([data-closing]))::backdrop {
   .site-header,
   .site-header.is-scrolled {
     top: 10px;
+  }
+
+  .site-header::before {
+    height: 92px;
   }
 
   .header-inner,
