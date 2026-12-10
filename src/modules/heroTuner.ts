@@ -6,14 +6,14 @@ export interface HeroTunerState {
   videoOpacity: number; // 50 - 100 (%)
 }
 
-const STORAGE_KEY = 'soltand_hero_tuner_v1';
+const STORAGE_KEY = 'soltand_hero_tuner_v2';
 
 const DEFAULTS: HeroTunerState = {
-  prismOpacity: 62,
-  videoScale: 100,
-  asymmetry: 55,
-  offsetX: 0,
-  videoOpacity: 92,
+  prismOpacity: 30,
+  videoScale: 110,
+  asymmetry: 75,
+  offsetX: 4,
+  videoOpacity: 95,
 };
 
 function lerp(a: number, b: number, t: number): number {
